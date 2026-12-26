@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="pl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fcfaf6"><meta name="robots" content="noindex,nofollow">
+<title>Mój piekarnik</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+@font-face{font-family:Dom;src:url('400Regular.woff') format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:Dom;src:url('700Bold.woff') format('woff');font-weight:700 950;font-display:swap}
+:root{--ink:#30251e;--muted:#66594f;--cream:#fcfaf6;--rust:#ac3617;--edge:#dbd3c8;--green:#185c48;--pad:clamp(14px,4.2vw,34px);--bottom:calc(86px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:var(--ink);background:var(--cream);font:1.16rem/1.39 Dom,Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit;line-height:1.23}
+button{appearance:none;cursor:pointer;touch-action:manipulation;min-height:50px;border:0;background:transparent;padding:0;display:inline-flex;flex-shrink:0;justify-content:center;align-items:center;text-align:center;gap:9px;font-weight:700;transition:box-shadow .16s,background-color .16s,transform .12s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid #16648a;outline-offset:3px}
+button:disabled{opacity:.42;cursor:default}
+button svg, .sym{flex-shrink:0}
+svg{display:block}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.95rem,5vw,3rem);letter-spacing:-.043em;font-weight:800;line-height:1.13;text-wrap:balance}
+h2{font-size:1.43rem;line-height:1.18;letter-spacing:-.03em}
+header{margin:auto;max-width:1120px;padding:calc(12px + env(safe-area-inset-top)) var(--pad) 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:76px}
+.brand{font-size:1.26rem;letter-spacing:-.04em;justify-content:flex-start;gap:10px}
+.brand span{line-height:1.02;text-align:left}
+.voice{border:1.5px solid #bfb2a4;background:white;padding:10px 15px;border-radius:30px;font-size:1.03rem;gap:8px}
+.voice.on{color:white;background:var(--green);border-color:var(--green)}
+main{margin:auto;max-width:1070px;padding:14px var(--pad) calc(var(--bottom) + 22px);min-height:50vh}
+main.narrow{max-width:716px}
+.wrap{animation:appear .18s ease-out}
+@keyframes appear{from{opacity:.4;transform:translateY(4px)}}
+.front{display:flex;flex-direction:column;gap:18px}
+.hero{font-family:Georgia,'Times New Roman',serif;font-size:clamp(2.15rem,6.7vw,3.8rem);letter-spacing:-.045em;line-height:1.05;font-weight:bold}
+.hero em{color:var(--rust);font-weight:normal}
+.prompt{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.food{display:block;background-image:url('foods.webp');background-repeat:no-repeat;background-size:400% 400%;aspect-ratio:1;width:90px;mix-blend-mode:multiply;flex-shrink:0}
+.food.big{background-size:200% 200%;background-image:url('start.webp')}
+.tile{border:1.5px solid var(--edge);background:#fff;box-shadow:0 3px 0 #3720080b;border-radius:23px;flex-direction:column;padding:10px 6px 15px;min-width:0;gap:3px;font-size:clamp(1.15rem,3vw,1.51rem);letter-spacing:-.03em;line-height:1.15}
+.primary .tile{font-size:clamp(1.24rem,4vw,1.72rem);padding:8px 4px 17px}
+.tile .food{width:min(86%,135px)}
+.primary .food{width:min(83%,clamp(89px,15.2svh,200px))}
+.tile:nth-child(4n+1){background:#fff1df;border-color:#e8c599}
+.tile:nth-child(4n+2){background:#e8f3e7;border-color:#b3cdb6}
+.tile:nth-child(4n+3){background:#eaf3fb;border-color:#b9d1e4}
+.tile:nth-child(4n){background:#f8eae6;border-color:#e1c4bc}
+.tile small,.row small,.sub{font-size:1rem;color:var(--muted);font-weight:400;line-height:1.32}
+.searchbox{display:flex;align-items:center;gap:9px;border:1.5px solid #b4a99e;background:#fff;border-radius:17px;padding:0 16px;min-height:58px;color:var(--muted)}
+.searchbox input{min-width:0;flex:1;background:transparent;border:0;border-radius:6px;min-height:51px;outline-offset:0;font-size:1.06rem;color:var(--ink)}
+.searchbox input::placeholder{color:#665b51;opacity:1}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row,.wide,.outline,.go,.warning,.light{width:100%;border-radius:17px;padding:15px;min-height:62px;font-size:1.19rem}
+.row,.outline{background:#fff;border:1.5px solid #cfc6ba}
+.row{justify-content:flex-start;text-align:left;gap:15px}
+.row .food{width:64px}
+.row small,.row strong{display:block}
+.row .side{margin-left:auto}
+.row .ico{color:var(--rust)}
+.row .badge{color:#7b310c;background:#ffedcf;min-width:55px;padding:10px;border-radius:12px;text-align:center;flex-shrink:0}
+.go{background:var(--green);color:white;box-shadow:0 3px 0 #113e33;font-size:1.35rem}
+.light{color:#803210;background:#f8e9d8;border:1.5px solid #e8cba6}
+.warning{color:#99240e;background:#fff2eb;border:1.5px solid #dca995}
+.wide{background:var(--rust);color:white}
+.back{font-size:1.16rem}
+small{font-size:1rem}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;align-items:stretch;justify-content:center;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:#fffefa;border-top:1px solid var(--edge);box-shadow:0 -4px 24px #29140108}
+nav button{color:#51483f;flex-direction:column;flex:1;max-width:180px;gap:3px;min-height:62px;border-radius:15px;font-size:1rem}
+nav .active{color:#96300e;background:#fae9db}
+nav .red{color:#a12716}
+.stepnav{max-width:700px;width:100%;display:flex;gap:10px;padding:3px 10px}
+.stepnav button{flex-direction:row;padding:10px;min-width:0}
+.stepnav button:first-child{max-width:125px;font-size:1.03rem}
+.stepnav button:last-child{flex:2;max-width:none;font-size:1.24rem}
+.toolbar{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}
+.under{color:var(--green);font-size:1.07rem;text-decoration:underline;text-underline-offset:5px}
+.chip{display:flex;align-items:center;gap:7px;font-size:1rem;color:#704328;font-weight:bold}
+.select{display:flex;flex-wrap:wrap;gap:9px}
+.select button{min-width:75px;border-radius:15px;background:white;border:1.5px solid var(--edge);padding:13px;flex:1 auto;font-size:1.13rem}
+.select button.picked,.outline.picked{background:#d9efe7;border-color:var(--green);color:var(--green);box-shadow:inset 0 0 0 1px}
+.pair{display:flex;align-items:stretch;gap:10px}
+.pair button{flex:1;min-width:0;padding:13px 10px}
+.box{padding:18px;border-radius:22px;border:1px solid var(--edge);background:white}
+.meal{display:flex;align-items:center;gap:15px}
+.meal h1{flex:1;font-size:clamp(1.8rem,5.1vw,2.4rem)}
+.meal .food{width:clamp(80px,23vw,124px)}
+.dial{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dial button{width:64px;height:63px;font-size:2rem;border-radius:16px;background:#fff;border:1.5px solid #a79887;color:var(--ink)}
+.dial strong{font-size:clamp(1.8rem,7vw,2.55rem);white-space:nowrap;letter-spacing:-.03em}
+.dial input{appearance:textfield;max-width:4ch;font:inherit;background:transparent;color:inherit;text-align:center;border:0}
+.dial input::-webkit-inner-spin-button{appearance:none}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{flex:1;min-width:115px;padding:14px 10px;border-radius:17px;background:#f6e8d8;color:#60280e;display:flex;flex-direction:column;align-items:center}
+.stat:nth-child(2){background:#e3efe9;color:#144b39}
+.stat strong{font-size:clamp(1.8rem,5vw,2.25rem);line-height:1.15;letter-spacing:-.03em}
+.stat small{font-weight:bold;font-size:1rem}
+.note,.caution{font-size:1.08rem;line-height:1.4;padding:14px;border-radius:15px;background:#f5ecde;color:#5a391d}
+.caution{background:#ffede5;color:#8f2613;border-left:5px solid #b53c20;font-weight:700}
+.tip{font-size:1.2rem;color:#483e35;line-height:1.38;text-wrap:pretty}
+.step{text-align:center;gap:15px}
+.step .tip{font-size:clamp(1.15rem,3vw,1.36rem);text-wrap:balance}
+.step h1{font-size:clamp(1.94rem,4vw,2.62rem);letter-spacing:-.035em}
+.progress{background:#e5ded2;height:8px;border-radius:20px;overflow:hidden}
+.progress div{height:100%;background:var(--green);border-radius:20px}
+.step .toolbar{font-size:1.02rem;font-weight:bold;color:#715137}
+.step .toolbar span:first-child{max-width:64%;text-align:left}
+.panel{display:block;width:100%;height:auto;max-width:560px;margin:0 auto}
+.zoom{display:flex;justify-content:center;align-items:center;gap:12px;margin:1px auto}
+.zoom .key{background:#ffd450;border-radius:50%;border:3px solid var(--ink);padding:15px;color:#271c14;box-shadow:0 5px 0 #edb02b;width:clamp(84px,15vh,112px);height:auto;aspect-ratio:1}
+.large{font-size:clamp(2.15rem,8vw,3.2rem);font-weight:bold;letter-spacing:-.04em;line-height:1.1}
+.screen{background:#201f20;color:#ff9076;display:flex;justify-content:center;align-items:center;gap:14px;border-radius:16px;padding:14px 24px;min-height:88px;margin:0 auto}
+.ovenArt{width:210px;max-width:63vw;margin:auto;height:auto}
+.flash{animation:glow 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes glow{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.72;transform:scale(.9)}}
+.aux,.dim,.source{font-size:1rem;color:var(--muted)}
+.aux{display:flex;justify-content:space-evenly;flex-wrap:wrap;gap:5px}
+.aux button{padding:4px 9px;color:#554032}
+.aux .red{color:#a12716}
+.heart{color:#a12e19;border-radius:50%;background:#fff;border:1px solid var(--edge);width:53px;height:53px}
+summary{font-weight:700;padding:12px 0;cursor:pointer;min-height:52px}
+details a{color:var(--green);text-underline-offset:3px}
+li{margin:8px 0}
+.list{padding-left:22px;margin:0}
+.recipe button{text-align:left;justify-content:flex-start;padding:12px 8px;gap:12px}
+.recipe button.done{color:#466859;background:#e9f4ed;text-decoration:line-through;border-radius:12px}
+.recipe .mark{display:inline-flex;flex-shrink:0;border:2px solid #776650;min-width:30px;height:30px;border-radius:9px;align-items:center;justify-content:center}
+.toast{position:fixed;z-index:30;bottom:calc(var(--bottom) + 10px);left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:15px;padding:13px 20px;width:max-content;max-width:94%;text-align:center;box-shadow:0 3px 20px #0001;font-weight:bold;font-size:1.05rem}
+.toast:empty{display:none}
+.timer{text-align:center;font-size:clamp(3.2rem,14vw,5rem);font-weight:bold;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:var(--green)}
+.tick{display:flex;justify-content:center;align-items:center;gap:8px;font-size:1.07rem;font-weight:bold}
+.tick svg{color:var(--green)}
+#result:empty{display:none}
+button:focus:not(:focus-visible),h1:focus{outline:none}
+@media(min-width:730px){.cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:19px}.front{gap:26px}.tile{padding:18px 8px 22px}.primary .tile{padding:18px 8px 28px}.primary .food{width:min(94%,184px)}.front .searchbox{max-width:460px;flex:1;min-width:250px}.prompt{margin:13px 0}.front>.pair{max-width:700px;margin:0 auto;width:100%;gap:16px}.front>.pair button{min-height:70px}main{padding-top:26px}.step{gap:18px}.stack:not(.step){gap:17px}.tile .food{width:min(78%,158px)}nav button{flex-direction:row;gap:10px;font-size:1.1rem}nav{gap:10px}header{padding-top:22px}}
+@media(max-width:729px){.prompt{display:grid;grid-template-columns:1fr;gap:16px}.hero{font-size:clamp(2rem,8.35vw,2.75rem)}.front{gap:15px}main{padding-top:7px}.brand{font-size:1.21rem}.voice{padding:9px 13px}.front>.pair button{font-size:1.04rem;gap:6px}.cards:not(.primary){gap:11px}.cards:not(.primary) .tile .food{max-width:102px}.step .toolbar{font-size:1rem}}
+@media(max-height:710px) and (max-width:729px){header{padding-top:7px;padding-bottom:7px;min-height:64px}.step,.stack,.front,.prompt{gap:10px}.primary .food{width:clamp(72px,13.4svh,98px)}.primary .tile{padding:6px 4px 10px}.step .key{width:78px;padding:8px}.step h1{font-size:1.83rem}.step .tip{font-size:1.13rem}.stepnav button,nav button{min-height:53px}.front .pair button{min-height:53px;padding:7px}.hero{font-size:1.93rem}.searchbox{min-height:49px}.searchbox input{min-height:46px}.panel{max-width:335px}.cards{gap:10px}}
+@media(max-width:365px){.brand{font-size:1.02rem;gap:6px}.voice{padding:8px 11px;font-size:1rem}.tile,.primary .tile{font-size:1.09rem}.front>.pair button{font-size:1rem;flex-direction:column}.row{padding:12px}.row .food{width:48px}.meal{gap:9px}.stepnav{gap:7px;padding:2px 6px}.stepnav button:last-child{font-size:1.08rem}.dial button{width:53px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(hover:hover){.tile:hover,.row:hover,.outline:hover,.light:hover{box-shadow:0 3px 0 #95552733,0 0 0 2px #87532b;transform:translateY(-2px)}.go:hover{background:#104534}}
+.training{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.training button{min-width:0;background:#fff;border:2px solid #d5cabc;border-radius:12px;min-height:60px}
+.training button.picked{background:#ffda54;border-color:#873710}
+.training button svg{max-width:92%}
+.training button:nth-child(4),.training button:nth-child(5),.training button:nth-child(6){grid-row:2}
+.training button:nth-child(10){grid-row:2;grid-column:4}
+.training button:nth-child(11){grid-row:2;grid-column:5}
+.training button:nth-child(12){grid-row:2;grid-column:6}
+.training button:nth-child(3n+1){border-left-color:#aa826b}
+@media(max-width:500px){.training{gap:4px}.training button{min-height:54px}.voice.on{padding-inline:7px;gap:4px}.brand,.voice{flex-shrink:1}.front .pair button{font-size:1.04rem;gap:5px}.step .zoom{gap:6px;max-width:100%}.step .zoom .key{width:clamp(68px,23vw,95px);padding:10px}.step .zoom .large{font-size:1.65rem;min-width:0}.dial input{max-width:4.7ch}.step .aux button{min-width:0}.meal h1{hyphens:auto}.meal .food{width:clamp(62px,21vw,98px)}.meal{gap:9px}.stepnav button{overflow-wrap:normal;hyphens:auto}nav button{min-width:0}nav{padding-inline:4px}.step .panel{max-width:380px}.stack .tile span:not(.food){max-width:100%;overflow-wrap:anywhere;hyphens:auto}}
+@media(max-width:359px){.meal h1{font-size:1.5rem}.meal .heart{width:48px}.meal .food{width:58px}.training button{min-height:50px}.dial strong{font-size:1.5rem}.stepnav button:last-child{padding-inline:4px}}
+.buttonPanel{position:relative;width:100%;max-width:560px;margin:0 auto}.buttonPanel button{position:absolute;transform:translate(-50%,-50%);border-radius:8px;width:10%;min-height:0;height:37%;background:#ffe5a81c;border:1px dashed #bb5c2f80}.buttonPanel button:focus{background:#ffde9566}input[aria-invalid=true]{outline:3px solid #aa3717}.stack:not(.step) .cards .tile {overflow-wrap:normal;hyphens:auto}.step .screen{max-width:100%}.step .zoom .food{width:min(42vw,162px)}.aux button svg{width:24px}.step .aux{border-top:1px solid var(--edge)}.primary .tile .food{max-width:100%}.chip{justify-content:center}nav button.red{font-size:.96rem}.stepnav .go{color:white}.stepnav .outline{color:#30251e}nav button.red{white-space:normal}.zoom .key svg{height:auto}.step .zoom .key{flex-shrink:0} .step .zoom .key svg{aspect-ratio:1}.stack>.go{min-height:66px}.front h1{font-size:clamp(2rem,7.9vw,3.55rem)}.front .searchbox .ico{flex-shrink:0}.hero em{white-space:nowrap} .front .pair .outline{background:white} .stepnav .go svg{flex-shrink:0}.front #choices{gap:16px}.stepnav button{line-height:1.16} @media(max-width:390px){.brand span{max-width:91px}.front #choices{gap:11px}.primary .tile{font-size:1.17rem}nav button{font-size:.92rem}nav button.red{font-size:.9rem}.screen .ico{width:52px}.step .screen{padding:10px 12px}.stepnav button:first-child{max-width:100px}}@media(max-width:550px){.cards:not(.primary) .tile{font-size:1.12rem}.step .aux .ico{width:19px}.step .aux button{font-size:.98rem;gap:4px;padding:3px}.step .aux{gap:7px}.buttonPanel svg{width:100%;max-width:100%}} 
+</style></head>
+<body><header id="head"></header><main id="app"></main><nav aria-label="Nawigacja" id="nav"></nav><div role="status" id="toast" class="toast"></div>
+<script>
+'use strict';
+(()=>{const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const symbols={
+brand:'<rect x="1" y="1" width="38" height="38" rx="11" fill="#aa391a" stroke="none"/><g stroke="white" stroke-width="2.1"><rect x="8" y="8" width="24" height="24" rx="4"/><path d="M8 15h24m-19-3.5h2m4 0h2m4 0h2M13 19h14M14 27c1-5 11-5 12 0z"/></g>',
+home:'<path d="M4 19 20 5l16 14 M8 16v18h9V23h6v11h9V16"/>',
+search:'<circle cx="17" cy="17" r="12"/><path d="m26 26 10 10"/>',
+heart:'<path d="M20 35C17 32 4 25 4 14 4 4 15 2 20 10 25 2 36 4 36 14 36 25 23 32 20 35Z"/>',
+help:'<circle cx="20" cy="20" r="16"/><path d="M14 15a6 6 0 1 1 10 4l-4 3v1m0 5v1"/>',
+sound:'<path d="M4 15h6l9-8v26l-9-8H4ZM25 14q6 6 0 12m5-17q11 11 0 22"/>',
+mic:'<rect x="14" y="4" width="12" height="21" rx="6"/><path d="M8 19a12 12 0 0 0 24 0M20 31v5m-6 0h12"/>',
+check:'<path d="m6 22 9 9L34 9" stroke-width="4"/>',
+repeat:'<path d="M6 17A14 14 0 1 1 9 30M5 8v10h10"/>',
+book:'<path d="M4 6q9-2 16 3 6-5 16-3v26q-10-2-16 3-7-5-16-3ZM20 9v26M9 14h6m10 0h6M9 20h6m10 0h6"/>',
+time:'<circle cx="20" cy="20" r="15"/><path d="M20 9v12l7 5"/>',
+stop:'<rect x="7" y="14" width="23" height="22" rx="1"/><circle cx="22" cy="6" r="3.6"/><path d="M26 6h11v4m-5-4v3"/>',
+start:'<path d="M9 5v30l24-15Z"/>',
+set:'<path d="m14 7-10 13 10 13m12-26 10 13-10 13"/>',
+minus:'<path d="M6 20h28"/>',
+plus:'<path d="M6 20h28M20 6v28"/>',
+hot:'<path d="M3 19C6-1 32-1 37 17m-6-4 6 4 1-7M37 21C34 41 8 41 3 23m6 4-6-4-1 7M14 27c-4-6 4-8 0-14M20 27c-4-6 4-8 0-14M26 27c-4-6 4-8 0-14"/>',
+sun:'<path d="M20 4v8M4 20h8M20 28v8M8 8l6 6M8 32l6-6m12 0 6 6"/>',
+micro:'<path transform="rotate(-32 20 20)" d="M4 13c11-10 21 9 32-1M4 21c11-10 21 9 32-1M4 29c11-10 21 9 32-1"/>',
+wave:'<path d="M5 13c10-9 20 8 30-1M5 21c10-9 20 8 30-1M5 29c10-9 20 8 30-1"/>',
+def:'<path d="M11 3v17M4 7l14 9M4 16l14-9M10 23Q0 35 10 35T10 23M27 21Q16 35 27 35T27 21M28 5Q19 17 28 17T28 5"/>',
+auto:'<text x="20" y="25" text-anchor="middle" fill="currentColor" stroke="none" font-size="13" font-weight="bold">AUTO</text>',
+lock:'<rect x="8" y="16" width="24" height="20" rx="3"/><path d="M13 16V9a7 7 0 0 1 14 0v7M20 24v4"/>',
+timer:'<circle cx="20" cy="23" r="13"/><path d="M15 4h10M20 4v6m12 4 3-4M20 15v9l6 2"/>',
+therm:'<path d="M15 23V9a5 5 0 0 1 10 0v14a8 8 0 1 1-10 0ZM20 15v15m10-20h4m-4 6h3"/><circle cx="20" cy="29" r="2"/>',
+manual:'<path d="M5 10h13m8 0h9M5 20h5m8 0h17M5 30h18m8 0h4"/><circle cx="22" cy="10" r="4"/><circle cx="14" cy="20" r="4"/><circle cx="27" cy="30" r="4"/>',
+save:'<path d="M10 4h20v32L20 29 10 36Z"/>',
+alert:'<path d="M20 4 2 35h36ZM20 15v9m0 5v1"/>',
+alarm:'<path d="M6 29h28l-3-5v-8a11 11 0 1 0-22 0v8ZM16 34q4 5 8 0M4 8l4-4m28 4-4-4"/>',
+dish:'<path d="M3 19h34l-4 13H7ZM12 14c-4-5 4-5 0-10m8 10c-4-5 4-5 0-10m8 10c-4-5 4-5 0-10"/>',
+mit:'<path d="M10 36h21v-8l3-14a10 10 0 0 0-20-4v8l-3-3c-6-4-10 1-7 6l6 8Zm0-7h21m-10-19v9m6-9v9"/>',
+grill:'<rect x="2" y="5" width="36" height="30"/><path d="M8 11h24"/>',
+more:'<circle cx="8" cy="20" r="2"/><circle cx="20" cy="20" r="2"/><circle cx="32" cy="20" r="2"/>',
+info:'<circle cx="20" cy="20" r="16"/><path d="M20 19v10m0-18v1"/>',
+cross:'<path d="M8 8l24 24M8 32 32 8"/>'
+};
+symbols.combo=symbols.sun+'<g transform="translate(15 -1) scale(.66)">'+symbols.micro+'</g>';
+const rotor=[0,120,240].map(a=>'<path transform="rotate('+a+' 20 20)" fill="currentColor" stroke="none" d="M19 21C10 15 18 7 24 12C26 14 22 15 21 21Z"/>').join('');
+symbols.fan='<rect x="1.5" y="4" width="37" height="32"/><circle cx="20" cy="20" r="12"/>'+rotor;
+symbols.lower='<rect x="1.5" y="3" width="37" height="34"/><path d="M7 32h26"/><g transform="translate(2 0) scale(.9)"><circle cx="20" cy="20" r="12"/>'+rotor+'</g>';
+symbols.topfan=symbols.grill+'<g transform="translate(0 3)">'+rotor+'</g>';
+function ic(k,n=29,solid=false){return '<svg aria-hidden="true" class="ico ico-'+k+'" width="'+n+'" height="'+n+'" viewBox="0 0 40 40" fill="'+(solid?'currentColor':'none')+'" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+(symbols[k]||symbols.info)+'</svg>'}
+const names='babka soup bread book cookie ginger pie cheese muffin sponge potato pizza apple fries lasagne toast meal sauce veg rolls'.split(' ');
+function photo(k){let i=names.indexOf(k);if(i<0)return ic(k,41);const big=i<4,n=big?2:4;if(!big)i-=4;return '<span aria-hidden="true" class="food '+(big?'big':'')+'" style="background-position:'+i%n*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%"></span>'}
+const keys=['micro','sun','combo','def','auto','hot','time','set','start','minus','plus','stop'];
+const keynames=['Mikrofale','Pieczenie','Tryb łączony','Rozmrażanie','AUTO','Nagrzewanie','Zegar','Wybór ustawienia','Start','Minus','Plus','Stop i blokada'];
+const pad=x=>String(x).padStart(2,'0');
+function panel(k,show=''){
+const sel=k==='pm'?['minus','plus']:[k];
+return '<svg class="panel" role="img" aria-label="Panel piekarnika. '+(k==='pm'?'Minus i plus':keynames[keys.indexOf(k)]||'Wyświetlacz')+'" viewBox="0 0 420 125" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="glass" x2="0.15" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eeedec"/></linearGradient></defs><rect x="2" y="6" width="416" height="111" rx="10" fill="url(#glass)" stroke="#a9a59f" stroke-width="1.5"/><path stroke-width="4" stroke="#413c39" d="M12 118h396"/><path stroke-width="1.5" stroke="#adaaa6" d="M12 62h119m158 0h119"/><rect x="146" y="23" width="128" height="78" rx="2" fill="#211f20" stroke="#575551" stroke-width="1.5"/>'+
+(symbols[show]?'<g color="#ff9e7e" transform="translate(188 40) scale(1.1)">'+symbols[show]+'</g>':'<text x="210" y="70" text-anchor="middle" stroke="none" fill="#ff9378" font-size="25" font-family="Dom, sans-serif" font-weight="bold">'+esc(show)+'</text>')+
+keys.map((v,i)=>{const hit=sel.includes(v),x=(i<6?29:307)+42*(i%3),y=(i%6<3?37:87);
+return '<g transform="translate('+x+' '+y+')" color="'+(hit?'#211a15':'#686560')+'">'+(hit?'<circle r="21" class="flash" fill="#ffda54" stroke="#962c12" stroke-width="3"/>':'')+'<g transform="scale('+(hit?.75:v==='auto'?.72:.59)+') translate(-20 -20)">'+symbols[v]+'</g></g>'}).join('')+'</svg>'}
+function oven(full){return '<svg class="ovenArt" aria-hidden="true" viewBox="0 0 250 190" fill="none" stroke="#3b342c" stroke-width="3" stroke-linejoin="round"><rect x="5" y="5" width="240" height="177" rx="10" fill="#fff"/><path d="M6 44h238"/><rect x="92" y="15" width="66" height="20" fill="#312e2b"/>'+[45,60,75,175,190,205].map(x=>'<path d="M'+x+' 19v2m0 7v2" stroke-width="5"/>').join('')+'<rect x="19" y="56" width="212" height="112" rx="9" fill="#4a4741"/><path d="M23 70h204" stroke="#eee"/><ellipse cx="125" cy="144" rx="82" ry="13" fill="#dad6cf" stroke="#edeeeb"/><ellipse cx="125" cy="140" rx="82" ry="13" fill="#97948e" stroke="white"/>'+(full?'<path d="M62 105h126l-10 32q-52 15-106 0Z" fill="#86c3b4"/><ellipse cx="125" cy="105" rx="63" ry="12" fill="#ffbb4e" stroke="#c3efe5" stroke-width="6"/>':'')+'</svg>'}
+function illustrate(k='',val='',sym=''){
+if(k==='oven'||k==='in')return oven(k==='in');
+if(k==='screen')return '<div class="screen large">'+(sym?ic(sym,62):'')+esc(val)+'</div>'+panel('',sym||val);
+if(k==='photo')return '<div class="zoom">'+photo(val)+'</div>';
+if(k==='message')return '<div class="zoom">'+ic(sym,88)+'</div>';
+if(!k)return '';
+return '<div class="zoom">'+(k==='pm'?['minus','plus']:[k]).map(el=>'<span class="key">'+ic(el,'100%')+'</span>').join('')+(val?'<span class="large">'+esc(val)+'</span>':'')+'</div>'+panel(k,sym||'')
+}
+
+const book={
+cookie:['Pierniczki','cookie',160,10,'Cienkie, 3–5 mm. Ułóż z przerwami. Obejrzyj po 8 minutach.','Spód i brzegi powinny być złote, nie ciemnobrązowe. Po ostudzeniu stwardnieją.','JaWagabunda • pierniczki, 8–12 min w 160–170°C','pierniki ciasteczka święta serca gwiazdki'],
+ginger:['Piernik','ginger',160,50,'Piernik orkiszowy w formie 25 × 11 cm. Zwykle 50–60 minut.','Wbij patyczek w środek. Wyjmij, gdy nie ma na nim surowego ciasta.','Mój Dietetyk • Wigilijny piernik orkiszowy','duży ciasto świąteczny pierniki keksówka'],
+babka:['Babka','babka',180,40,'Babka z rodzynkami w tortownicy. Zajrzyj przez szybę po 30 minutach. Zwykle 30–45 minut.','Sprawdź patyczkiem najgrubsze miejsce. Nie powinno być na nim surowego ciasta.','Amica • 170–190°C, 30–45 minut. Składniki według Smakera','ciasto babka piaskowa'],
+pie:['Szarlotka','pie',180,20,'Mała porcja z 3 jabłek pod cienką warstwą kruchego ciasta. Zwykle 20–30 minut.','Wierzch powinien być złoty, a jabłka miękkie i gorące.','Good Food • Easy apple pie','jabłecznik ciasto jabłka'],
+nuts:['Ciasto orzechowe','ginger',170,30,'W tortownicy. Zwykle 30–35 minut.','Wbij patyczek w środek. Nie powinno być na nim surowego ciasta.','Amica • 170–180°C, 30–35 minut','orzechy orzechowiec'],
+muffin:['Babeczki','muffin',180,20,'Nieduże muffinki z owocami. Zwykle 20–25 minut.','Powinny wyrosnąć i lekko się zezłocić. Sprawdź patyczkiem środek.','Good Food • Fruitburst muffins','muffiny muffinki ciastka'],
+apple:['Jabłka','apple',180,20,'Natnij skórkę wokół jabłka. Usuń gniazda nasienne. Do środka możesz włożyć rodzynki i cynamon.','Nakłuj jabłko widelcem. Powinno być miękkie także w środku. Uważaj na gorący sok.','Good Food • Baked apples','pieczone owoce deser'],
+potato:['Ziemniaki','potato',180,35,'Surowe łódeczki z odrobiną oleju. Rozłóż w jednej warstwie. Zwykle 35–40 minut.','Sprawdź widelcem. Ziemniak ma być miękki w środku i złoty na zewnątrz.','Good Food • Potato wedges with curry sauce','łódeczki kartofle ziemniaczki'],
+rolls:['Małe bułki','rolls',180,15,'Małe, wyrośnięte bułeczki na drożdżach. Zostaw między nimi odstępy.','Sprawdź, czy się zrumieniły, a środek po rozkrojeniu jest upieczony.','Good Food • Hedgehog rolls','bułeczki pieczywo bułka'],
+sponge:['Biszkopt','sponge',170,40,'Biszkopt na mące kukurydzianej i ziemniaczanej. Tortownica 26 cm na małej okrągłej kratce, zgodnie z tabelą Amica. Tylko przy samym termoobiegu.','Sprawdź patyczkiem. Środek nie powinien być mokry. Zwykle 40–45 minut.','Amica i Wypieki Beaty • biszkopt 26 cm, 170°C','tort ciasto'],
+cheese:['Sernik','cheese',160,30,'Mały sernik z 300 g serka w formie 20 cm. Większy sernik? Wybierz ustawienia ze swojego przepisu.','Środek ma być ścięty. Po 30 minutach studzenia dodaj wiśnie, schłódź w lodówce.','Good Food • Baked cherry cheesecake','ciasto z serem'],
+pizza:['Pizza mrożona','pizza',0,0,'Sprawdź na pudełku stopnie i czas dla termoobiegu. Przed pieczeniem zdejmij karton i folię.','Sprawdź, czy środek jest gorący, a spód dopieczony.','Opakowanie produktu','pizza mrożonka'],
+fries:['Frytki mrożone','fries',0,0,'Użyj czasu i stopni dla termoobiegu z opakowania. Ułóż jedną warstwę.','Sprawdź środek i kolor. Wystarczy złoty.','Opakowanie produktu','frytki ziemniaki'],
+lasagne:['Lasagne','lasagne',0,0,'Sprawdź czas i stopnie dla termoobiegu na opakowaniu. Użyj tylko naczynia do pieczenia.','Środek musi być bardzo gorący. Przestrzegaj czasu z opakowania.','Opakowanie produktu','lazania mrożona zapiekanka'],
+custom:['Mój przepis','book',0,0,'Wybierz temperaturę dla termoobiegu. Piec ma też inne tryby w menu pomocy.','Sprawdź potrawę zgodnie z przepisem.','Twój przepis','bez czasu ręcznie ile minut czas temperatura stopnie góra dół ciasto chleb kurczak mięso obiad pieczenie'],
+dinner:['Obiad na talerzu','meal',700,60,'Jedna porcja gotowego obiadu z lodówki. Minuta to pierwszy etap, po którym sprawdzisz środek.','Przemieszaj i chwilę odczekaj. Całe danie musi być bardzo gorące, także w środku.','Amica • 700 W do podgrzewania. Krótkie etapy są propozycją.','odgrzej podgrzej mikrofalówka obiad kolacja'],
+soup:['Zupa','soup',450,60,'Miseczka zupy. Wymieszaj przed grzaniem i w jego połowie. Uważaj na opóźnione wrzenie.','Chwilę odczekaj. Ostrożnie zamieszaj przed wyjęciem. Cała zupa ma być bardzo gorąca.','Amica • zupa, 450 W. Podgrzewaj etapami.','rosół pomidorowa podgrzać zupę'],
+sauce:['Sos lub gulasz','sauce',700,60,'Gotowy gulasz lub sos. Przemieszaj i grzej w krótkich etapach.','Przemieszaj i odczekaj. Sprawdź, czy całość jest bardzo gorąca.','Amica • 700 W do podgrzewania','sos gulasz odgrzej podgrzej'],
+micro:['Własna moc i czas','manual',700,60,'Wybierz moc i czas według opakowania lub przepisu do mikrofalówki.','Sprawdź temperaturę w środku. Przemieszaj i odczekaj zgodnie z przepisem.','Amica • mikrofale','mikrofalówka waty moc mikrofale'],
+defbread:['Pieczywo','bread',0,60,'Zdejmij woreczek i wszystkie klipsy. Zacznij od krótkiego etapu dla kilku kromek.','Rozdziel kromki. Sprawdź, czy środek nie jest już zmrożony.','Amica • D03 na czas. Minuta to propozycja pierwszej kontroli.','chleb bułki rozmrażanie rozmrozić'],
+deftime:['Rozmrażanie na czas','timer',0,60,'Sprawdź czas rozmrażania w instrukcji na opakowaniu.','Sprawdź także środek. Surowe produkty po rozmrożeniu w mikrofalówce od razu ugotuj lub upiecz.','Amica • D03','rozmrażanie rozmrozić czas'],
+defmeat:['Mięso według wagi','dish',0,0,'Do 1 kilograma. Surowe mięso po rozmrożeniu od razu ugotuj lub upiecz.','Sprawdź środek. Po pełnym rozmrożeniu od razu ugotuj lub upiecz.','Amica • D01, od 200 do 1000 g','mięso mrożone kurczak rozmrozić'],
+defveg:['Warzywa według wagi','veg',0,0,'Sprawdź opakowanie. Niektóre warzywa gotuje się bez rozmrażania.','Sprawdź środek i od razu przygotuj warzywa zgodnie z opakowaniem.','Amica • D02, od 100 do 500 g','warzywa mrożone rozmrażanie']
+};
+const recipes={
+sponge:[['6 dużych jajek','200 g cukru','Mała saszetka cukru waniliowego','120 g mąki kukurydzianej','120 g mąki ziemniaczanej','4 łyżki oleju'],['Przygotuj tortownicę 26 cm. Na samo dno połóż dopasowany papier do pieczenia. Przesiej razem obie mąki.','Oddziel białka od żółtek. Spień białka i powoli dodawaj oba cukry. Ubij na gęstą i lśniącą pianę.','Delikatnie wmieszaj żółtka i olej. Szpatułką dodaj przesiane mąki.','Przełóż ciasto do formy i wygładź. Po upieczeniu wyjmij z formy dopiero na zimno.']],
+babka:[['200 g mąki tortowej','80 g mąki ziemniaczanej','1 łyżeczka proszku do pieczenia','4 jajka','200 g drobnego cukru','Sok z połowy cytryny','200 g masła','60 g rodzynek','Tłuszcz i bułka tarta do formy'],['Rozpuść masło i ostudź. Wysmaruj tortownicę i oprósz bułką tartą.','Przesiej obie mąki z proszkiem do pieczenia. Zmiksuj z jajkami, sokiem i cukrem, aż masa będzie jednolita.','Miksuj powoli, dolewając po trochu masło. Łyżką wmieszaj rodzynki.','Przełóż do formy. Zostaw miejsce na wyrośnięcie. Po upieczeniu ostudź.']],
+cheese:[['12 herbatników typu digestive','50 g roztopionego masła','50 g cukru do spodu','300 g lekkiego serka śmietankowego','2 jajka','50 g cukru do masy','400 g gotowego nadzienia wiśniowego'],['Rozkrusz herbatniki. Wymieszaj z masłem i pierwszą porcją cukru.','Wciśnij okruszki w dno i boki tortownicy 20 cm. Schłodź spód w lodówce.','Zmiksuj serek z jajkami i resztą cukru na jednolitą masę. Przełóż na spód. Wiśnie dodaj po upieczeniu i ostudzeniu.']],
+rolls:[['500 g mieszanki do chleba razowego z drożdżami','Woda według opakowania','25 g masła','Odrobina mąki na blat'],['Użyj mieszanki, do której można dodać masło. Przygotuj ciasto zgodnie z opakowaniem. Odczekaj 5 minut i wyrabiaj przez 5 minut.','Na oprószonym mąką blacie podziel ciasto na sześć kulek. Ułóż je w odstępach, w razie potrzeby piecz partiami.','Przykryj lekko wilgotną ściereczką i zostaw na godzinę do wyrośnięcia. Zdejmij ściereczkę przed pieczeniem.']],
+cookie:[['400 g mąki pszennej','300 g miodu','80 g masła','2 czubate łyżeczki przyprawy do piernika','1 jajko','1 płaska łyżeczka sody','Szczypta soli','Sok z połowy cytryny'],['Rozpuść masło z miodem i przyprawą na małym ogniu. Nie gotuj. Przestudź.','Połącz mąkę, sól i sodę. Wmieszaj przestudzoną masę, jajko i sok z cytryny.','Zagnieć gładkie ciasto. Przykryj i schłodź przez 2–3 godziny.','Rozwałkuj na 3–5 mm i wytnij kształty. Zachowaj między nimi odstępy. Piecz partiami.']],
+ginger:[['360 g pełnoziarnistej mąki orkiszowej','1 łyżeczka sody','2 łyżeczki przyprawy do piernika','1 łyżeczka cynamonu','1½ łyżeczki mielonego imbiru','3 łyżeczki kakao','50 g ksylitolu','200 g miodu','250 ml mleka','200 g dżemu morelowego','100 ml oleju rzepakowego','3 jajka','100 g powideł śliwkowych do przełożenia'],['Połącz mąkę, sodę, przyprawy i kakao.','Wymieszaj z miodem, ksylitolem, mlekiem, dżemem i olejem.','Ubij jajka i delikatnie wmieszaj do masy.','Przelej do przygotowanej keksówki 25 × 11 cm. Jeśli ciasta jest za dużo, rozdziel je na dwie partie. Zostaw miejsce na wzrost. Powidła dodaj po upieczeniu i ostudzeniu.']],
+apple:[['2 średnie jabłka','2 łyżki rodzynek','Szczypta cynamonu','1 łyżeczka masła'],['Umyj jabłka. Płytko natnij skórkę wokół każdego jabłka. Wytnij gniazda nasienne.','Ustaw w naczyniu żaroodpornym. Do środka włóż rodzynki z cynamonem i odrobinę masła.']],
+potato:[['3 średnie ziemniaki','1 łyżka oleju','Szczypta soli i papryki'],['Wyszoruj ziemniaki i osusz. Podziel każdy na podobnej wielkości łódeczki.','Wymieszaj z olejem i przyprawami. Rozłóż luźno w żaroodpornym naczyniu.']],
+pie:[['225 g mąki pszennej','140 g zimnego masła','Około 3 łyżek zimnej wody','3 duże jabłka do pieczenia','2 łyżki miodu','Szczypta cynamonu i przyprawy korzennej','1 jajko do posmarowania'],['Rozetrzyj masło z mąką. Dolewaj po łyżce zimnej wody, aż ciasto się połączy. Schłodź przez pół godziny.','Wytnij gniazda z jabłek. Pokrój miąższ do naczynia. Dodaj przyprawy, miód i 2 łyżki wody.','Rozwałkuj ciasto, przykryj jabłka i dociśnij brzegi. Natnij środek, żeby para mogła ujść. Posmaruj roztrzepanym jajkiem.']],
+muffin:[['225 g mąki i 2 łyżeczki proszku do pieczenia','2 jajka i 50 g roztopionego masła','175 ml mleka i 100 ml miodu','140 g borówek i 85 g suszonej żurawiny','140 g rodzynek i 140 g pokrojonych suszonych moreli','Po 1 łyżeczce cynamonu i otartej skórki pomarańczowej'],['Połącz mąkę z proszkiem. Oddzielnie roztrzep jajka z przestudzonym masłem, mlekiem i miodem.','Połącz obie masy z owocami, cynamonem i skórką. Wymieszaj krótko.','Rozdziel do 12 foremek z zapasem na wzrost. Jeśli wszystkie się nie mieszczą, piecz partiami.']]
+};
+const refs=[
+['Amica • instrukcja z okładką jak na zdjęciu, s. 4–8, 12, 14–23','https://www.mediaexpert.pl/products/files/18/1899927/instrukcja-obslugi-AMICA-AMMB44E2GCWX-TYPE.pdf'],
+['Amica • panel i sterowanie, s. 21–27','https://file.amica.pl/b/3/6/5/b365ee7b7a806229260863f58e2ac11773553c58_SER_0063004_ART.pdf'],
+['JaWagabunda • pierniczki, s. 9–10','https://jawagabunda.pl/wp-content/uploads/2020/12/36-Przepisow-na-Swieta-jaWagabunda.pl_.pdf'],
+['Mój Dietetyk • piernik orkiszowy, s. 37','https://mojdietetyk.pl/wp-content/uploads/2023/12/Swiateczny-Ebook-Moj-Dietetyk-2023.pdf'],
+...['apple-pie','fruitburst-muffins','potato-wedges-curry-sauce','749639/baked-apples','hedgehog-rolls'].map((u,i)=>['Good Food • '+['jabłecznik','babeczki','ziemniaki','jabłka','bułeczki'][i],'https://www.bbcgoodfood.com/recipes/'+u]),
+['Wypieki Beaty • biszkopt na 6 jajkach','https://wypiekibeaty.com.pl/biszkopt-bezglutenowy/'],
+['Smaker • babka z rodzynkami','https://smaker.pl/przepisy-ciasta/przepis-babka-piaskowa-wilgotna,1905505,smaker.html'],
+['Good Food • mały sernik z wiśniami','https://www.bbcgoodfood.com/recipes/586643/baked-cherry-cheesecake'],
+['Food Standards Agency • odgrzewanie','https://www.food.gov.uk/print/pdf/node/7611']];
+const groups={bake:['Co pieczemy?','cookie ginger babka pie muffin sponge cheese nuts apple potato rolls pizza fries lasagne custom'],warm:['Co podgrzewamy?','dinner soup sauce micro'],defrost:['Co rozmrażamy?','defbread defmeat defveg deftime']};
+const programs=['Świeże warzywa','Obrane ziemniaki','Pieczone ziemniaki','Kawałki kurczaka lub ryby','Ciasto','Szarlotka','Tarta wytrawna','Napój lub zupa','Obiad na talerzu','Sos lub gulasz','Mrożona pizza','Mrożone frytki','Mrożona lasagne'];
+
+function type(k){return k.startsWith('def')?'defrost':groups.warm[1].split(' ').includes(k)?'warm':'bake'}
+function make(k){const b=book[k];const mode=type(k);return {k,mode,temp:b[2]||180,time:b[3]|| (mode==='defrost'?1:30),manual:!b[2]&&mode==='bake',ready:false,noTimer:false,extra:false,pre:true}}
+const units=(conf)=>conf.mode==='bake'?conf.temp+'°C':conf.mode==='warm'?conf.temp+' W':conf.k==='defmeat'?'D01':conf.k==='defveg'?'D02':'D03';
+function clock(s){return pad(Math.floor(s/60))+':'+pad(s%60)}
+function duration(c){if(c.mode!=='bake')return ['defmeat','defveg'].includes(c.k)?'według wagi':clock(c.time);if(c.noTimer)return '10 min';return c.time+' min'}
+function flow(c){
+const {mode,k,temp,time,noTimer,extra,pre}=c,b=book[k],s=[];
+const a=(title,body,sym='',value='',screen='',button='Dalej',more={})=>s.push({title,body,sym,value,screen,button,...more});
+const start='Trójkąt jest u góry po prawej stronie.';
+const noMetal='Bez rusztu, folii, metalowych ozdób i sztućców. Nie zamykaj naczynia szczelnie.';
+if(mode==='bake'){
+let mins=noTimer?10:Math.max(time,10),want=units(c),short=time<10&&!noTimer;
+if(!extra){
+a('Przygotuj naczynie',k==='sponge'?'Użyj formy 26 cm odpornej na 300°C i małej kratki Amica. Używaj wyłącznie termoobiegu.':'Użyj naczynia żaroodpornego, odpornego na 300°C. Najprościej bez metalu. Bez plastiku i folii.','photo',b[1],'','Mam naczynie');
+}
+a(pre?'Zamknij piekarnik':'Wstaw naczynie',pre?'Zostaw tylko talerz obrotowy. Jedzenie czeka na blacie.':'Załóż rękawice. '+(k==='sponge'?'Postaw formę na małej kratce na talerzu obrotowym.':'Postaw na środku talerza obrotowego.')+' Zamknij drzwiczki.',pre?'oven':'in','','','Zamknięte');
+a('Dotknij słoneczka','Na piecu, po lewej stronie. Nad napisem AUTO. Wybierz znak bez fal.','sun','','','Już');
+a('Widzisz ten wiatraczek?','Szukaj kółka bez kreski u góry i na dole.','screen','','fan','Tak, widzę',{alt:'Nie widzę',action:'findFan',check:true});
+if(temp!==180){
+a('Dotknij strzałek','To jeden przycisk między zegarem a trójkątem.','set');
+a('Ustaw '+want,'Naciskaj minus lub plus na piecu. Zatrzymaj się na '+want+'.','pm','','fan','Jest '+want,{alt:'Brakuje tej wartości',action:'wrongTemp'});
+}
+a('Sprawdź ekran','Czy widać wiatraczek i '+want+'?','screen',want,'fan','Tak, zgadza się',{alt:'Widzę coś innego',action:'mismatch',warn:'Fale lub litera W? Nie uruchamiaj pieca.'});
+a('Dotknij zegara','Na piecu, zaraz po prawej stronie ekranu.','time');
+a('Ustaw '+mins+' minut',noTimer?'Zostaw domyślne 10 minut. Możesz przerwać wcześniej kwadratem.':short?'To minimum pieca. Przerwij ręcznie po '+time+' min. Pilnuj czasu także na piecu.':mins===10?'Piec proponuje 10 minut. Jeśli już tyle pokazuje, nic nie zmieniaj.':'Naciskaj plus na piecu, aż ustawisz '+mins+' minut. Jeśli przesadzisz, użyj minusa.',mins===10?'message':'plus','',mins===10?'time':'','Czas ustawiony');
+if(pre){
+a('Dotknij kółka z falami','Na dole, tuż na prawo od napisu AUTO. To nagrzewanie.','hot');
+a('Nagrzej piekarnik','Dotknij trójkąta. '+start,'start','','','Nagrzewam',{warn:'Bez jedzenia tylko przy samym termoobiegu, bez mikrofal.'});
+a('Poczekaj na 3 sygnały','Nie naciskaj niczego do chwili, gdy piec da trzy sygnały.','message','','alarm','Były 3 sygnały',{alt:'Coś się nie zgadza',action:'help'});
+a('Wstaw naczynie','Załóż rękawice. '+(k==='sponge'?'Postaw formę na małej kratce na talerzu obrotowym.':'Postaw je na środku talerza obrotowego.')+' Zamknij drzwiczki.','in','','','Wstawione');
+a('Czy czas maleje?','Popatrz na czas pieczenia na piecu. Gdy już maleje, nic nie naciskaj.','message','','time','Tak, czas maleje',{alt:'Nie, czas stoi',action:'resume'});
+}else{
+a('Włącz pieczenie','Dotknij trójkąta. '+start,'start','','','Czas maleje',{alt:'Nie rusza',action:'help'});
+}
+a('Pilnuj pieczenia',noTimer?'Piec odlicza 10 minut. Obserwuj danie. Jeśli jest gotowe wcześniej, dotknij kwadratu na piecu.':short?'Przerwij pieczenie kwadratem po '+time+' min, zanim piec skończy odliczać.':k==='cookie'&&!c.changed?'Sprawdź po 8 minutach, gdy zostaną 2 minuty. Złote? Dotknij kwadratu i wyjmij w rękawicach.':'Gdy piec skończy, sprawdź danie w rękawicach. Możesz przerwać wcześniej kwadratem.','stop','','','Piec zatrzymany',{timer:60*(noTimer?10:short?time:k==='cookie'&&!c.changed?8:time)});
+a('Sprawdź potrawę',b[5],'photo',b[1],'','Gotowe',{alt:'Trzeba dopiec',action:'extra'});
+}else{
+let weight=['defmeat','defveg'].includes(k),code=units(c);
+a('Przygotuj jedzenie',noMetal+(k==='soup'?' Zamieszaj zupę.':''),'photo',b[1],'','Gotowe');
+a('Wstaw jedzenie','Użyj naczynia do mikrofal. Postaw na talerzu obrotowym i zamknij drzwiczki.','in','','','Wstawione',{warn:'Nigdy nie uruchamiaj pustej mikrofalówki.'});
+if(mode==='warm'){
+a('Dotknij trzech fal','Pierwszy przycisk z lewej u góry.','micro');
+a('Dotknij strzałek','Po prawej, pomiędzy zegarem i trójkątem.','set');
+a('Ustaw '+temp+' W','Plusem lub minusem ustaw moc mikrofal.','pm','',code,'Moc ustawiona');
+}else{
+a('Dotknij śnieżynki','Na dole po lewej stronie, obok AUTO.','def');
+a('Wybierz '+code,'Naciskaj plus lub minus, aż na ekranie zobaczysz '+code+'.','pm','',code,'Widzę '+code);
+}
+if(weight){
+a('Dotknij strzałek','Na prawo od zegara, u góry.','set');
+a('Ustaw wagę w gramach','Użyj plusa lub minusa. Ustaw wagę samego jedzenia, bez naczynia.','pm','','','Waga się zgadza',{warn: k==='defmeat'?'Dozwolone 200–1000 g.':'Dozwolone 100–500 g.',alt:'Nie znam wagi',action:'weight'});
+}else{
+a('Dotknij zegara','Na prawo od ekranu, u góry.','time');
+a('Ustaw '+clock(time),'Użyj minusa lub plusa. Najpierw są minuty, potem sekundy.','pm','',clock(time),'Czas ustawiony');
+}
+a('Sprawdź ekran',weight?'Czy zgadza się program '+code+' i waga jedzenia?':'Czy widać '+code+' i czas '+clock(time)+'?','screen',code,'','Tak, zgadza się',{alt:'Widzę coś innego',action:'help',warn:'Jeżeli coś się nie zgadza, nie naciskaj trójkąta.'});
+a('Dotknij trójkąta',start+(k==='soup'?' Po połowie czasu zatrzymaj i zamieszaj.':' Pozostań przy urządzeniu.'),'start','','','Już działa');
+a(mode==='warm'?'Poczekaj przy kuchence':'Poczekaj na koniec',k==='soup'?'W połowie przerwij i zamieszaj. Po grzaniu odczekaj chwilę i zamieszaj jeszcze przed wyjęciem. Uważaj na parę.':'Gdy piec skończy, poczekaj chwilę. Wyjmij naczynie w rękawicach.','message','','mit','Piec zatrzymany');
+a('Sprawdź środek',b[5],'photo',b[1],'','Gotowe',{alt:mode==='warm'?'Jeszcze za zimne':'Jeszcze zamrożone',action:'more'});
+}
+return s}
+const how={
+stop:['Jak przerwać?','Na piecu krótko dotknij kwadratu pod kluczykiem. Sprawdź, czy grzanie ustało. Telefon nie wyłącza pieca.','stop'],
+smoke:['Dym lub ogień','Nie otwieraj drzwiczek. Wyłącz zasilanie, jeśli to bezpieczne. W razie zagrożenia odejdź i dzwoń pod 112.','alert'],
+lock:['Świeci blokada','Przytrzymaj kwadrat pod kluczykiem przez 3 sekundy. Puść po długim sygnale. Sprawdź, czy znak blokady zniknął.','stop'],
+clock:['Miga 00:00','Ustaw bieżącą godzinę plusem lub minusem. Potem dotknij zegara, żeby zatwierdzić.','pm'],
+hour:['Chcę zmienić godzinę','Gdy piec nie grzeje, przytrzymaj zegar 3 sekundy. Ustaw godzinę plusem lub minusem. Dotknij zegara, żeby zatwierdzić.','time'],
+wave:['Widzę fale lub W','Jeżeli chcesz piec, nie naciskaj trójkąta. Dotknij krótko kwadratu. Wróć do początku i wybierz samo słoneczko.','stop'],
+door:['Piec nie rusza','Sprawdź, czy drzwi są domknięte i czy na ekranie nie świeci blokada. Przy uszkodzeniu lub braku reakcji przerwij próbę i poproś o pomoc.','oven'],
+symbol:['Co oznacza symbol?','Wybierz na rysunku przycisk, który widzisz na swoim piecu.','info'],
+time:['Bez ustawiania czasu','Amica podaje od 10 minut do 5 godzin dla termoobiegu. Możesz zostawić 10 minut i przerwać samodzielnie. Nie ma potwierdzonego trybu bez limitu.','time'],
+fan:['Przepis na górę i dół','W tabeli tej Amiki nie ma zwykłego trybu góra i dół. Wybierz przepis z temperaturą dla termoobiegu. Nie używaj w zamian grilla.','fan'],
+safe:['Jakie naczynie?','Do pieczenia użyj naczynia żaroodpornego na 300°C. Do mikrofal tylko naczynia do mikrofal, bez rusztu, metalu i zamkniętej pokrywy.','dish'],
+clean:['Jak wyczyścić?','Poczekaj, aż piec ostygnie. Odłącz zasilanie. Przetrzyj miękką, lekko wilgotną ściereczką. Nie używaj druciaka ani silnych środków.','oven']
+};
+const controls=['Mikrofale do ogrzewania jedzenia. Bez metalu i nigdy na pusto.','Tutaj wybierasz pieczenie bez mikrofal. Do zwykłego pieczenia szukaj wiatraczka w kółku.','Połączenie mikrofal i grzania. Nie wybieraj do zwykłego pieczenia.','Rozmrażanie według masy lub czasu.','Wybór programów od P01 do P13.','Nagrzewanie przed pieczeniem. Najpierw wybierz sam termoobieg.','Krótkie dotknięcie wybiera czas. Przytrzymanie przez 3 sekundy w gotowości pozwala zmienić godzinę.','Pozwala wybrać ustawienie, na przykład temperaturę albo moc.','Rozpoczyna pracę. Najpierw wybierz i sprawdź tryb.','Zmniejsza wartość lub zmienia opcję.','Zwiększa wartość lub zmienia opcję.','Krótko, żeby przerwać. W gotowości przez 3 sekundy, żeby włączyć albo wyłączyć blokadę.'];
+
+const practice=[['Znajdź słoneczko nad AUTO','sun'],['Znajdź strzałki','set'],['Znajdź minus','minus'],['Znajdź plus','plus'],['Znajdź zegar','time'],['Znajdź kółko z falami','hot'],['Znajdź trójkąt','start'],['Znajdź kwadrat z kluczykiem','stop']];
+const app=$('#app'),head=$('#head'),nav=$('#nav');
+function load(key,f=null){try{return JSON.parse(localStorage.getItem('piec4.'+key))??f}catch{return f}}
+function save(key,v){try{localStorage.setItem('piec4.'+key,JSON.stringify(v));return true}catch{return false}}
+let auto=load('voice',false),fav=load('fav',{}),last=load('last',null),active=load('active',null),alarm=load('alarm',null),stack=[],current={p:'home'},sessionCount=0,spoken='',voiceError=false,toastTimer,awake,ctx,install,spokenId=0;
+if(active&&Date.now()-active.at>7*3600000){save('active',null);active=null}
+if(alarm&&Date.now()-alarm.until>7*3600000){alarm=null;save('alarm',null)}
+const b=(act,title,cls='outline',icon='',attrs='')=>'<button type="button" class="'+cls+'" data-act="'+act+'" '+attrs+'>'+(icon?ic(icon,26):'')+title+'</button>';
+const row=(act,t,icon='',sm='')=>b(act,(icon?photo(icon):'')+'<span><strong>'+t+'</strong>'+(sm?'<small>'+sm+'</small>':'')+'</span>','row');
+const title=t=>'<h1 tabindex="-1">'+t+'</h1>',tip=t=>'<p class="tip">'+t+'</p>',note=t=>'<div class="note">'+t+'</div>',warn=t=>'<div class="caution">'+t+'</div>';
+function toast(t){clearTimeout(toastTimer);$('#toast').textContent=t;toastTimer=setTimeout(()=>$('#toast').textContent='',4700)}
+function voiceText(s){return s.replace(/00:00/g,'zero zero, zero zero').replace(/1½/g,'półtorej').replace(/(\d+) ml\b/g,'$1 mililitrów').replace(/\b1 min\b/g,'jedna minuta').replace(/(\d+)°C/g,'$1 stopni').replace(/\b(\d+) W\b/g,'$1 watów').replace(/\b(\d+) min\b/g,'$1 minut').replace(/\b(\d{2}):(\d{2})\b/g,(_,m,s)=>[+m?(+m===1?'jedna minuta':Number(m)+' minut'):'',+s?Number(s)+' sekund':''].join(' ')).replace(/‹ ›/g,'przycisku ze strzałkami').replace(/\+/g,' plus ').replace(/\bW\?/g,'wu?').replace(/(\d)–(\d)/g,'$1 do $2').replace(/(\d+) g\b/g,'$1 gramów').replace(/(\d+) mm\b/g,'$1 milimetrów').replace(/(\d+) cm\b/g,'$1 centymetrów').replace(/×/g,' na ').replace(/\bD0(\d)/g,'de zero $1').replace(/\bP(\d)(\d)/g,'pe $1 $2')}
+function stopVoice(){spokenId++;window.speechSynthesis?.cancel()}
+function speak(t=spoken){stopVoice();if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return failVoice();
+const id=spokenId, voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('pl'));
+let u=new SpeechSynthesisUtterance(voiceText(t));u.lang='pl-PL';u.rate=.88;let v=voices.find(v=>v.localService)||voices[0];if(v)u.voice=v;
+u.onerror=e=>{if(id===spokenId&&!['canceled','interrupted'].includes(e.error))failVoice()};speechSynthesis.speak(u)}
+function failVoice(){auto=false;save('voice',false);top();toast('Czytanie niedostępne. Sprawdź polski głos w ustawieniach telefonu.')}
+function top(){head.innerHTML=(current.p==='home'?b('home',ic('brand',42)+'<span>Mój piekarnik</span>','brand'):b('back','Wstecz','back','repeat'))+b('voice',auto?'Głos włączony':'Czytaj mi','voice'+(auto?' on':''),'sound','aria-pressed="'+auto+'"')}
+function foot(tab=''){nav.innerHTML=[['home','Start','home'],['fav','Ulubione','heart'],['help','Pomoc','help'],['info:stop','Jak przerwać','stop']].map(([a,t,i])=>b(a,t,(tab===a?'active ':'')+(i==='stop'?'red':''),i)).join('')}
+let browserHistory=true;
+function enter(p,params={},replace=false){
+ stopVoice();if(!replace){
+ stack.push({state:current,scroll:window.scrollY});
+ try{if(browserHistory)history.pushState({idx:++sessionCount},'','#'+p)}catch{browserHistory=false}
+ }
+ current={p,...params};render()
+}
+function back(){if(!stack.length)return home();if(browserHistory)history.back();else restorePage()}
+function home(){stopVoice();current={p:'home'};stack=[];try{if(browserHistory)history.replaceState({idx:0},'','#start')}catch{browserHistory=false}render()}
+function restorePage(){stopVoice();let rec=stack.pop();current=rec?rec.state:{p:'home'};render();if(rec)window.scrollTo(0,rec.scroll)}window.addEventListener('popstate',restorePage);
+function tile(act,t,i){return b(act,photo(i)+'<span>'+t+'</span>','tile')}
+function grid(ids){return '<div class="cards">'+ids.map(k=>tile('food:'+k,book[k][0],book[k][1])).join('')+'</div>'}
+function stats(c){const w=['defmeat','defveg'].includes(c.k);return '<div class="stats"><div class="stat"><strong>'+units(c)+'</strong><small>'+({bake:'Termoobieg',warm:'Mikrofale',defrost:'Rozmrażanie'})[c.mode]+'</small></div><div class="stat"><strong>'+(w?'Waga':duration(c))+'</strong><small>'+(w?'Z opakowania':c.noTimer?'Przerwij ręcznie':c.mode==='bake'?(c.time<10?'Przerwij ręcznie':'Na piecu'):'Minuty i sekundy')+'</small></div></div>'}
+function search(){return '<div class="searchbox">'+ic('search',26)+'<input type="search" id="query" placeholder="Szukaj, np. pierniki" aria-label="Szukaj potrawy lub pomocy" autocomplete="off"></div>'}
+function norm(s){return s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
+function results(q){let v=norm(q);$('#choices').hidden=!!v;$('#choices').style.display=v?'none':'';if(!v){$('#result').innerHTML='';return}
+let food=Object.keys(book).filter(k=>norm(book[k][0]+' '+book[k][7]).includes(v));const other=Object.keys(how).filter(k=>norm(how[k][0]+' '+({stop:'wyłączyć zatrzymać anulować stop',lock:'klucz kłódka blokada',wave:'mikrofale',door:'nie działa',time:'czas',smoke:'dym pali',clock:'zegar czas'}[k]||'')).includes(v));
+$('#result').innerHTML='<div class="stack">'+(food.length?grid(food):'')+other.map(k=>row('info:'+k,how[k][0],how[k][2])).join('')+(!food.length&&!other.length?tip('Nie ma takiej podpowiedzi. Masz własny przepis?')+row('food:custom','Ustaw piec według przepisu','book')+row('help','Otwórz pomoc','help'):'')+b('clear','Pokaż wszystko','outline','cross')+'</div>'}
+function heart(c){return b('heart',ic('heart',28,!!fav[c.k]),'heart','', 'aria-label="'+(fav[c.k]?'Usuń z ulubionych':'Dodaj do ulubionych')+'" aria-pressed="'+!!fav[c.k]+'"')}
+function menu(){
+spoken='Co chcesz zrobić? Upiec, podgrzać, rozmrozić, czy użyć własnego przepisu?';
+return '<div class="front"><div class="prompt"><h1 class="hero" tabindex="-1">Co chcesz <em>zrobić?</em></h1>'+search()+'</div><div id="result"></div><div class="stack" id="choices">'+(active?row('resume','Wróć do instrukcji',book[active.c.k][1],book[active.c.k][0]+' · krok '+(active.i+1)):'')+'<div class="cards primary">'+tile('group:bake','Upiec','babka')+tile('group:warm','Podgrzać','soup')+tile('group:defrost','Rozmrozić','bread')+tile('food:custom','Mój przepis','book')+'</div><div class="pair">'+b('manual','Ustaw piec','light','manual')+b('timer','Minutnik','outline','timer')+'</div>'+(last&&!active?row('recent','Jeszcze raz',book[last.k][1],book[last.k][0]+' · '+units(last)):'')+'<div class="aux">'+b('practice','Poćwicz przyciski','dim','manual')+(location.protocol==='file:'?'':b('install','Dodaj ikonę','dim','home'))+b('about','O poradniku','dim','info')+'</div></div></div>'}
+function dial(key,v,unit,low,hi){return '<div class="dial">'+b('delta:'+key+':-1',ic('minus',31),'','','aria-label="Zmniejsz '+unit+'" '+(v<=low?'disabled':''))+'<strong><input id="val-'+key+'" data-num="'+key+'" min="'+low+'" max="'+hi+'" type="number" step="1" inputmode="numeric" aria-label="'+unit+'" value="'+v+'">'+unit+'</strong>'+b('delta:'+key+':1',ic('plus',31),'','','aria-label="Zwiększ '+unit+'" '+(v>=hi?'disabled':''))+'</div>'}
+function picks(key,values,selected,unit){return '<div class="select">'+values.map(i=>b('set:'+key+':'+i,i+unit,i===selected?'picked':'')).join('')+'</div>'}
+function configure(c){
+const food=book[c.k],bake=c.mode==='bake',warm=c.mode==='warm',sec=!bake;
+const m=c.noTimer?10:c.time,limit=warm&&c.temp===900?1800:5400;
+spoken=bake?'Ile stopni dla termoobiegu? Wybierz czas albo przycisk Przerwę samodzielnie.':'Wybierz ustawienia. '+food[4];
+return title(bake?'Jak ustawić piec?':'Twoje ustawienia')+(bake?note(c.manual?food[4]+' Liczby poniżej to przykład.':'Ustawienia dla termoobiegu. Jeśli przepis podaje inne wartości, zmień je tutaj.'):'')+(bake?'<h2>Temperatura</h2>'+dial('temp',c.temp,'°C',50,230)+picks('temp',[150,160,170,180,200],c.temp,'°')+(c.manual?b('info:fan','Mam tylko „góra i dół”','under'):''):warm?'<h2>Moc mikrofal</h2>'+picks('temp',[100,300,450,700,900],c.temp,' W'):'')+
+(bake?'<h2>Czas pieczenia</h2><div class="pair">'+b('timed','Ustawię czas','outline'+(!c.noTimer?' picked':''))+b('untimed','Przerwę samodzielnie','outline'+(c.noTimer?' picked':''))+'</div>':'<h2>Czas</h2>')+
+(c.noTimer?note('Na piecu zostaje 10 minut. Możesz przerwać wcześniej. Amica nie opisuje pieczenia bez limitu.'):(sec?dial('time',m,' s',1,limit)+'<div class="tick">'+clock(m)+' · minuty i sekundy</div>'+picks('time',[30,60,90,120,180],m,' s'):dial('time',m,' min',1,300)+picks('time',[10,15,20,30,45,60],m,' min')))+(bake&&m<10?warn('Minimum pieca to 10 minut. Krótszy czas wymaga ręcznego zatrzymania.'):'')+
+(bake?'<h2>Jak zaczynasz?</h2><div class="pair">'+b('cold','Nagrzeję piec','outline'+(c.pre?' picked':''))+b('hot','Bez nagrzewania','outline'+(!c.pre?' picked':''))+'</div>':'')+
+b('apply','Pokaż moje ustawienia','go')}
+function overview(c){
+const [label,pic,,,hint,test,src]=book[c.k],wf=['defveg','defmeat'].includes(c.k),bake=c.mode==='bake';
+let info=c.changed&&!bake?'Wybrano własne ustawienia. Sprawdź je na opakowaniu i dostosuj do porcji.':c.changed&&bake?'Ustawienia wybrane przez Ciebie. '+(c.pre?'Najpierw nagrzejesz piec.':'Zaczniesz od razu z potrawą w środku.'):hint;
+let safety=c.noTimer?'Piec odliczy 10 minut. Możesz zatrzymać go wcześniej kwadratem.':bake&&c.time<10?'Ustaw na piecu 10 minut. Przerwij ręcznie po '+c.time+' min.':bake&&c.k==='cookie'&&!c.changed?'Ustaw na piecu 10 minut. Sprawdź już po 8 minutach.':'';
+spoken=label+'. '+units(c)+'. '+(wf?'':duration(c)+'. ')+info+' '+safety+' Aby zacząć, dotknij Prowadź mnie.';
+return '<div class="meal">'+photo(pic)+title(label)+heart(c)+'</div>'+stats(c)+tip(info)+(safety?warn(safety):'')+b('begin','Prowadź mnie','go','start')+(wf?b('weight','Nie znam wagi','outline'):b('edit',bake?'Zmień stopnie lub czas':'Zmień ustawienia','outline','manual'))+(recipes[c.k]?b('recipe','Pokaż przepis','light','book'):'')+
+(bake?b('summary','Wszystkie kroki naraz','under'):'')+'<p class="source">'+esc(c.changed?'Twoje ustawienia':src)+'</p>'}
+function reminder(){if(!alarm)return '';return b('timer',ic('timer',24)+'<span data-count>'+timeLeft()+'</span>','light')}
+function render(keep=false){
+const {p,k,c,i=0}=current;
+const y=window.scrollY;
+let h='',css='stack',wide=false;spoken='';top();foot(p);
+if(p==='home'){wide=true;css='';h=menu()}
+else if(p==='practice'){
+ const j=current.j||0,ans=practice[j];css+=' step';
+ if(!ans){h=illustrate('message','','check')+title('Brawo!')+tip('Znasz już najważniejsze przyciski. Ćwiczenie na telefonie zakończone.')+b('home','Wybierz potrawę','go','home')+b('practice','Poćwicz jeszcze raz','outline')}
+ else {
+ const [name,target]=ans;
+ spoken='Ćwiczenie na telefonie. Nie dotykaj pieca. '+(current.wrong?'Spróbuj jeszcze raz. Szukaj żółtego kółka. ':'')+name;
+ h='<div class="chip">Ćwiczenie '+(j+1)+' z '+practice.length+'</div>'+title(name)+warn('Dotykaj tylko telefonu. Piec zostaw wyłączony.')+panel(current.wrong?target:'')+(current.wrong?tip('Spróbuj ponownie. Szukaj żółtego kółka.'):'')+'<div class="training">'+keys.map((z,ix)=>b('train:'+z,ic(z,44),current.wrong&&target===z?'picked':'','', 'aria-label="'+keynames[ix]+'"')).join('')+'</div>'+tip('Przyciski są w tym samym układzie co na piecu.')+b('hint','Podpowiedz','outline','help')
+ }
+}
+else if(p==='group'){
+const g=groups[k];wide=true;h=title(g[0])+search()+'<div id="result"></div><div id="choices" class="stack">'+grid(g[1].split(' '))+'</div>';spoken=g[0]+' '+g[1].split(' ').slice(0,6).map(j=>book[j][0]).join('. ')+'.'}
+else if(p==='plan')h=overview(c);
+else if(p==='edit')h=configure(c);
+else if(p==='recipe'){const r=recipes[c.k],j=current.j||0;
+if(!j){h=title(book[c.k][0])+tip('Dotknij składnika, gdy go przygotujesz.')+'<div class="recipe stack">'+r[0].map((x,z)=>{let on=!!current.checked?.[z];return b('check:'+z,'<span class="mark">'+(on?ic('check',22):'')+'</span>'+esc(x),on?'done':'','','aria-pressed="'+on+'"')}).join('')+'</div>'+b('prep:1','Mam składniki','go');spoken=r[0].join('. ')}
+else{css+=' step';h='<div class="chip">Przepis · '+j+' z '+r[1].length+'</div>'+illustrate('photo',book[c.k][1])+title(book[c.k][0])+tip(r[1][j-1])+b(j===r[1].length?'cooked':'prep:'+(j+1),j===r[1].length?'Pokaż ustawienia pieca':'Dalej','go');spoken=r[1][j-1]}
+}
+else if(p==='summary'){
+h=title(book[c.k][0])+stats(c)+b('begin','Zacznij od początku','go')+flow(c).map((s,ix)=>'<section class="box stack"><h2>'+(ix+1)+'. '+s.title+'</h2>'+(keys.includes(s.sym)?panel(s.sym,s.screen):'')+tip(s.body)+(s.warn?warn(s.warn):'')+'</section>').join('')}
+else if(p==='step'){
+const all=flow(c),s=all[i];css+=' step';active={c,i,at:Date.now()};save('active',active);
+spoken=(s.warn?s.warn+' ':'')+s.title+'. '+s.body+(s.alt?' '+s.button+' lub '+s.alt+'.':'');
+h='<div class="toolbar"><span>'+book[c.k][0]+'</span><span>Krok '+(i+1)+' z '+all.length+'</span></div><div class="progress"><div style="width:'+100*(i+1)/all.length+'%"></div></div>'+title(s.title)+illustrate(s.sym,s.value,s.screen)+tip(s.body)+(s.warn?warn(s.warn):'')+(s.alt?b('alt',s.alt,'outline'):'')+
+(s.timer&&!alarm?b('remind:'+s.timer,'Przypomnij za '+s.timer/60+' min','light','timer')+note('Telefon nie steruje piecem. Nie polegaj tylko na dźwięku telefonu.'):'')+
+'<div class="aux">'+b('read','Powtórz','dim','sound')+b('info:stop','Jak przerwać','red','stop')+b('help','Pomoc','dim','help')+'</div>';
+nav.innerHTML='<div class="stepnav">'+b('home','Menu','outline','home')+b('next',s.button,'go','check')+'</div>';
+}
+else if(p==='fav'){h=title('Ulubione')+(Object.keys(fav).length?Object.keys(fav).map(z=>row('f:'+z,book[z][0],book[z][1],units(fav[z])+' · '+duration(fav[z]))).join(''):tip('Na ekranie potrawy dotknij serca. Tutaj znajdziesz ją następnym razem.')+row('group:bake','Wybierz potrawę','babka'))}
+else if(p==='finish'){css+=' step';h=illustrate('message','','check')+title('Smacznego!')+tip('Upewnij się, że piec już nie grzeje.')+b('heart',fav[c.k]?'Usuń z ulubionych':'Zapisz w ulubionych','outline','heart')+b('home','Wróć na początek','go','home')}
+else if(p==='manual'){h=title('Co chcesz ustawić?')+row('food:custom','Stopnie i czas','therm','Termoobieg')+row('free','Bez wybierania czasu','time','Zatrzymam samodzielnie')+row('food:micro','Mikrofale','micro')+row('auto','Programy AUTO','auto')+row('info:clock','Zegar po zaniku prądu','time')+row('info:symbol','Co robi ten przycisk?','help')+row('practice','Poćwicz na telefonie','manual')+row('info:fan','Mam przepis góra i dół','book')}
+else if(p==='help'){h=title('Potrzebujesz pomocy?')+(active?b('resume','Wróć do gotowania','go'):'')+Object.entries(how).map(([z,[t,,icn]])=>row('info:'+z,t,icn)).join('')+row('auto','Programy AUTO','auto')+row('about','O aplikacji','info')}
+else if(p==='info'){
+const [t,desc,icn]=how[k];h=title(t)+tip(desc);spoken=t+'. '+desc;
+if(k==='symbol')h+='<div class="buttonPanel">'+panel('')+keys.map((z,a1)=>'<button aria-label="'+keynames[a1]+'" data-act="key:'+a1+'" style="left:'+((a1<6?29:307)+42*(a1%3))/4.2+'%;top:'+(a1%6<3?37:87)/1.25+'%"></button>').join('')+'</div><div class="cards">'+keys.map((z,ix)=>b('key:'+ix,keynames[ix],'outline',z)).join('')+'</div>';
+else{h+=illustrate(keys.includes(icn)||icn==='oven'||icn==='pm'?icn:'message','',''+(keys.includes(icn)||icn==='pm'?'':icn));if(['hour','clock'].includes(k))h+=panel(k==='hour'?'pm':'time');if(k==='time')h+=b('free','Pokaż, jak to zrobić','go');if(k==='wave'||k==='stop')h+=b('reset','Piec zatrzymany. Zacznij od nowa','outline');}
+h+=b('back','Wróć','outline')}
+else if(p==='key'){h=title(keynames[k])+illustrate(keys[k])+tip(controls[k])+b('back','Wybierz inny symbol','go')}
+else if(p==='auto'){h=title('Programy AUTO')+note('Dotknij nazwy, aby sprawdzić numer i sposób ustawienia.')+programs.map((t,ix)=>b('prog:'+ix,'<span class="badge">P'+pad(ix+1)+'</span>'+t,'row')).join('')}
+else if(p==='prog'){let no=Number(k)+1,code='P'+pad(no);let pre=[3,5,6,7,11,12,13].includes(no);h=title(code+' · '+programs[k])+panel('auto',code)+warn('Bez metalu. Użyj naczynia do mikrofal'+([1,2,8,9,10].includes(no)?'.':' i piekarnika.'))+tip('Dotknij AUTO. Plusem lub minusem wybierz '+code+'.')+panel('set')+tip('Dotknij strzałek. Gdy pojawią się gramy, plusem lub minusem ustaw wagę jedzenia bez naczynia.')+note('Nie widzisz gramów? Przerwij kwadratem. W innym wydaniu instrukcji do wyboru wagi służy zegar.')+(!pre?tip('Wstaw jedzenie na talerz obrotowy. Zamknij drzwiczki. Sprawdź program i wagę. Dopiero wtedy dotknij trójkąta.')+panel('start'):'')+(pre?warn('Ten program ma etap nagrzewania. Instrukcja nie precyzuje, kiedy włożyć jedzenie. Przy wątpliwościach przerwij kwadratem przed startem i wybierz tryb ręczny.'):'')+([3,4].includes(no)?tip('Po sygnale obróć porcje w rękawicach. Kolejny etap rusza automatycznie.'):'')+b('group:'+(no>=8&&no<=10?'warm':'bake'),'Wybierz prosty tryb ręczny','go')}
+else if(p==='timer'){h=title('Minutnik w telefonie')+(alarm?'<div class="timer" data-count>'+timeLeft()+'</div>'+tip('Pilnuj pieca. Telefon może nie zadzwonić po zablokowaniu ekranu.')+b('cancel','Zakończ minutnik','warning','stop')+b('back','Wróć do poradnika','go'):dial('mins',current.mins,' min',1,300)+picks('mins',[1,3,5,8,10,15,20,30],current.mins,' min')+b('remind:'+(current.mins*60),'Uruchom minutnik','go','timer')+warn('Zostaw aplikację otwartą. Ustaw też czas na piecu. Minutnik nie wyłącza grzania.'))}
+else if(p==='alarm'){h=illustrate('message','','alarm')+title('Sprawdź piec!')+tip('Czas na telefonie minął. Piec może nadal grzać. Aby przerwać, dotknij na nim kwadratu.')+panel('stop')+b('cancel','Rozumiem','go')}
+else if(p==='fix'){h=fixView(current)}
+else if(p==='about'){h=title('Mój piekarnik')+tip('Amica AMMB44E2GCW X-TYPE / TKI 44 CXW')+note('To niezależny poradnik. Nie steruje piecem. Rysunki są uproszczone. Czasy sprawdzaj w swoim przepisie. Dla gotowych produktów kieruj się opakowaniem.')+tip('Ulubione i ostatni krok są zapisywane w tej przeglądarce. Polski głos zależy od telefonu.')+b('install','Ikona i dostęp bez internetu','outline','home')+'<details><summary>Instrukcje i źródła przepisów</summary><ul class="list">'+refs.map(([n,u])=>'<li><a href="'+u+'" rel="noreferrer" target="_blank">'+n+'</a></li>').join('')+'</ul></details>'+b('home','Wróć na początek','go')}
+else if(p==='install'){h=title('Ikona na telefonie')+(location.protocol==='file:'?tip('Ikonę możesz zainstalować po otwarciu linku do aplikacji w przeglądarce.'):install?b('doInstall','Zainstaluj','go'):window.matchMedia('(display-mode: standalone)').matches?note('Poradnik jest otwarty jako aplikacja.'):tip('Android w Chrome. Dotknij trzech kropek i wybierz „Zainstaluj” lub „Dodaj do ekranu głównego”.')+tip('iPhone w Safari. Dotknij „Udostępnij” i wybierz „Do ekranu początkowego”.'))+'<div class="note" id="offline">'+offlineText()+'</div>'+b('home','Wróć na początek','go')}
+if(alarm&&!['timer','alarm'].includes(p))h=reminder()+h;
+app.className=wide?'':'narrow';app.innerHTML='<section class="wrap '+css+'">'+h+'</section>';
+if(!spoken)spoken=app.innerText.replace(/\n+/g,'. ').slice(0,600);
+if(keep)window.scrollTo(0,y);else{window.scrollTo(0,0);app.querySelector('h1')?.focus({preventScroll:true});if(auto)speak()}
+if(current.q&&$('#query')){$('#query').value=current.q;results(current.q)}
+if(p==='step'||alarm)keepAwake();else if(awake)awake.release().catch(()=>{});
+}
+
+function fixView({key,c,i}){
+switch(key){
+case 'findFan':return title('Naciskaj plus')+illustrate('plus','','fan')+tip('Szukaj samego wiatraczka w kółku. Bez dodatkowej kreski. Zatrzymaj się, gdy go zobaczysz.')+b('again','Widzę wiatraczek','go')+b('info:wave','Są też fale lub W','warning')+b('help','Nie mogę znaleźć','outline');
+case 'mismatch':return title('Co widzisz?')+row('info:wave','Fale lub literę W','wave')+row('fix:findFan','Inny znaczek','fan')+row('fix:correct','Inną temperaturę','therm')+row('info:lock','Kluczyk','lock')+row('info:clock','Miga 00:00','time');
+case 'correct':return title('Ustaw '+units(c))+illustrate('set')+tip('Dotknij strzałek. Potem przyciskami minus lub plus ustaw '+units(c)+'.')+panel('pm')+b('again','Sprawdzam ponownie','go')+b('fix:wrongTemp','Nie ma tej temperatury','outline');
+case 'wrongTemp':return title('Przerwij ustawianie')+panel('stop')+tip('Dotknij kwadratu na piecu. Wybierz ustawienia zgodne z przepisem, dostępne na tym piecu. Nie zgaduj temperatury.')+b('edit','Zmień ustawienia','go');
+case 'resume':return title('Co widać na piecu?')+row('fix:triangle','Ustawiony czas pieczenia','time')+row('info:stop','Zwykłą godzinę lub inny ekran','alert','Nie naciskaj trójkąta.')+row('help','Nie wiem','help');
+case 'triangle':return title('Dotknij trójkąta raz')+illustrate('start')+tip('Tylko gdy nadal widzisz właściwy tryb i czas pieczenia, a danie jest w środku. Sprawdź, czy czas maleje.')+b('advance','Tak, czas maleje','go')+b('help','Wciąż stoi','outline');
+case 'extra':return title('Dopiec jeszcze chwilę?')+tip('Zacznij tylko wtedy, gdy poprzedni program się skończył. Piec jest gorący, więc pominiemy nagrzewanie.')+warn('Ustawisz 10 minut. Pilnuj potrawy i zatrzymaj wcześniej kwadratem, gdy będzie gotowa.')+b('extra','Pokaż, jak dopiec','go');
+case 'weight':return title('Nie zgaduj wagi')+tip('Jeśli zaczęło się ustawianie, przerwij kwadratem. Sprawdź wagę na opakowaniu albo wybierz rozmrażanie na czas według opakowania.')+panel('stop')+b('food:deftime','Rozmrażanie na czas','go');
+case 'more':return title('Sprawdź jedzenie')+tip('Sprawdź, czy wymagane jest dalsze grzanie. Dostosuj czas do porcji. Nie ogrzewaj pustego naczynia.')+b('edit','Wybierz czas','go')+b('group:defrost','Rozmrażanie','outline');
+}}
+function enterStep(c,i){if(i===0&&!c.extra){last=c;save('last',last)}enter('step',{c,i})}
+const limits=(q,c)=>q==='temp'?(c.mode==='warm'?[100,900]:[50,230]):q==='mins'||c.mode==='bake'?[1,300]:[1,c.mode==='warm'&&c.temp===900?1800:5400];
+function change(q,val){const obj=q==='mins'?current:current.c;let [low,hi]=limits(q,current.c);if(q==='temp'&&obj.mode==='warm'&&![100,300,450,700,900].includes(val))return false;if(!Number.isInteger(val)||val<low||val>hi){toast('Wybierz liczbę od '+low+' do '+hi+'.');return false}obj[q]=val;if(q==='temp'&&val===900&&obj.time>1800)obj.time=1800;return true}
+function favorite(c){if(fav[c.k])delete fav[c.k];else fav[c.k]={...c};let ok=save('fav',fav);render(true);toast((fav[c.k]?'Dodano do ulubionych':'Usunięto z ulubionych')+(ok?'':' na tę sesję'))}
+function dispatch(id,btn){
+let [a,x,z]=id.split(':'),{c,k,i}=current;
+if(a==='practice')return enter('practice',{j:0});
+if(a==='train'||a==='hint'){
+ const j=current.j;
+ if(a==='train'&&x===practice[j][1]){current={p:'practice',j:j+1};render();return}
+ current.wrong=true;render(true);if(auto)speak();return
+}
+if(a==='voice'){auto=!auto;save('voice',auto);top();if(auto)speak();else stopVoice();return}
+if(a==='read')return speak();
+if(a==='help'&&current.p==='help')return;
+if(a==='timer')return enter('timer',{mins:10});
+if(a==='back')return back();
+if(a==='home')return home();
+if(a==='reset'){active=null;save('active',null);return home()}
+if(a==='clear'){$('#query').value='';current.q='';results('');return}
+if(a==='food'){let newC=make(x);return enter(newC.manual?'edit':'plan',{c:newC})}
+if(a==='free')return enter('edit',{c:{...make('custom'),noTimer:true}});
+if(a==='edit')return enter('edit',{c:{...c}});
+if(a==='group'||a==='key'||a==='info'||a==='prog')return enter(a,{k:x});
+if(a==='recipe')return enter('recipe',{c,j:0});
+if(a==='prep')return enter('recipe',{c,j:Number(x)});
+if(a==='check'){const done=btn.classList.toggle('done');(current.checked??={})[x]=done;btn.querySelector('.mark').innerHTML=done?ic('check',22):'';btn.setAttribute('aria-pressed',done);if(auto)speak(btn.innerText);return}
+if(a==='cooked')return enter('plan',{c});
+if(a==='heart')return favorite(c);
+if(a==='f'||a==='recent')return enter('plan',{c:{...(a==='recent'?last:fav[x])}});
+if(a==='begin'||a==='jump'){if(alarm){toast('Najpierw zakończ poprzedni minutnik.');return}return enterStep(c,a==='begin'?0:Number(x))}
+if(a==='resume'&&!c&&active)return enterStep(active.c,active.i);
+if(a==='fix'||a==='alt'||a==='weight'){let key=a==='fix'?x:a==='alt'?flow(c)[i].action:'weight';if(key==='help')return enter('help');if(key==='more'&&c.mode==='defrost')return enter('group',{k:'defrost'});return enter('fix',{key,c,i})}
+if(a==='again')return enterStep(c,i);
+if(a==='extra')return enterStep({...c,extra:true,pre:false,time:10,changed:true,noTimer:false},0);
+if(a==='next'||a==='advance'){
+if(alarm&&flow(c)[i].timer){alarm=null;save('alarm',null)}
+if(i+1<flow(c).length)return enterStep(c,i+1);
+active=null;save('active',null);return enter('finish',{c})}
+if(a==='summary')return enter('summary',{c});
+if(a==='delta'||a==='set'){
+const obj=x==='mins'?current:c;const d=x==='temp'?5:1;
+let v=a==='set'?+z:obj[x]+Number(z)*d;
+if(change(x,v)){render(true);if(auto)speak(x==='temp'?units(c):v+(x==='mins'||c.mode==='bake'?' minut':' sekund'))}return}
+if(['cold','hot','untimed','timed'].includes(a)){if(a==='cold'||a==='hot')c.pre=a==='cold';else c.noTimer=a==='untimed';render(true);return}
+if(a==='apply')return enter('plan',{c:{...c,manual:false,changed:true}});
+if(a==='remind'){if(alarm)return;initAudio();alarm={until:Date.now()+1000*Number(x)};save('alarm',alarm);render(true);keepAwake();toast('Minutnik w telefonie działa.');return}
+if(a==='cancel'){alarm=null;save('alarm',null);stopVoice();if(current.p==='alarm'){current=prior||{p:'home'};prior=null;render()}else render(true);return}
+if(a==='doInstall'&&install){install.prompt();install=null;return}
+if(['home','fav','help','manual','about','auto','install'].includes(a))enter(a)
+}
+let invalid=false;
+document.addEventListener('input',e=>{let el=e.target;if(el.id==='query'){current.q=el.value;results(el.value)}
+else if(el.dataset.num){let n=el.valueAsNumber;invalid=!el.checkValidity()||!Number.isInteger(n);el.setAttribute('aria-invalid',invalid);
+if(!invalid){const q=el.dataset.num;change(q,n);if(q==='mins')$('#app button.go').dataset.act='remind:'+(n*60);
+if(q==='time'&&$('.tick'))$('.tick').textContent=clock(n)+' · minuty i sekundy';
+document.querySelectorAll('.dial button').forEach(t=>t.disabled=false)}}});
+
+let lastClick=0;
+document.addEventListener('click',e=>{const el=e.target.closest('button[data-act]');if(!el||el.disabled)return;
+let id=el.dataset.act;const pending=$('[aria-invalid="true"]');
+if(pending&&['apply','remind'].includes(id.split(':')[0])){toast('Wpisz liczbę od '+pending.min+' do '+pending.max+'.');pending.focus();return}
+if((id==='next'||id==='begin'||id==='advance')&&Date.now()-lastClick<320)return;
+lastClick=Date.now();invalid=false;dispatch(id,el)});
+let prior,offline=false;
+function initAudio(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{})}catch{}}
+function timeLeft(){return alarm?clock(Math.ceil(Math.max(0,alarm.until-Date.now())/1000)):''}
+function ring(){try{navigator.vibrate?.([400,200,400]);if(ctx)for(let i=0;i<4;i++){let osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+.57*i;osc.frequency.value=680;gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.19,t+.03);gain.gain.exponentialRampToValueAtTime(.0001,t+.41);osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+.45)}}catch{}}
+function tick(){if(!alarm)return;document.querySelectorAll('[data-count]').forEach(x=>x.textContent=timeLeft());if(alarm.until<=Date.now()&&current.p!=='alarm'){prior=current;current={p:'alarm'};alarm=null;save('alarm',null);render();ring()}}
+async function keepAwake(){if(!document.hidden&&!awake&&navigator.wakeLock)try{awake=await navigator.wakeLock.request('screen');awake.addEventListener('release',()=>awake=null)}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(alarm||current.p==='step')keepAwake()}});
+function offlineText(){return location.protocol==='file:'?'To wersja plikowa. Wszystkie zdjęcia i instrukcje są w tym pliku.':offline?'Poradnik zapisany na tym urządzeniu. Sprawdź dostęp w trybie samolotowym. Głos wymaga polskiej mowy w telefonie.':'Nie potwierdzono jeszcze zapisu. Pozostań w sieci, a potem sprawdź ponownie.'}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if(current.p==='install')render(true)});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;if($('#offline'))$('#offline').textContent=offlineText()}).catch(()=>{});
+window.speechSynthesis?.getVoices();
+setInterval(tick,500);render();
+})()
+</script></body></html>
