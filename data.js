@@ -1,0 +1,126 @@
+'use strict';
+// Times for baking are checkpoints in minutes. Microwave times are seconds.
+const modes={
+ fan:['Termoobieg','Wiatraczek w kółku. Bez dodatkowych kresek.',50,230,300],
+ lower:['Grzanie od dołu z nawiewem','Wiatraczek w kółku z kreską na dole.',100,230,300],
+ topfan:['Grill z nawiewem','Wiatraczek pod kreską u góry.',100,230,300],
+ grill:['Grill','Tylko kreska u góry. Bez wiatraczka.',1,3,90],
+ micro:['Mikrofale'],def:['Rozmrażanie']
+};
+const cats={
+ meat:['Mięso','whole','Surowe, całkiem rozmrożone'],
+ cake:['Ciasta i ciastka','babka','Wybierz wypiek'],
+ veg:['Warzywa','veggies','Wybierz warzywo'],
+ fish:['Ryby','salmon','Świeże lub całkiem rozmrożone'],
+ meal:['Pizza i obiad','pizza','Wybierz danie'],
+ bun:['Pieczywo','rolls','Do upieczenia'],
+ warm:['Podgrzej','soup','Gotowe jedzenie z lodówki'],
+ def:['Rozmroź','bread','Według wagi albo czasu'],
+ frozen:['Mrożonki','fries','Do pieczenia prosto z zamrażarki'],
+ own:['Ustaw samodzielnie','manual','Mam własne ustawienia']
+};
+const foods={};
+function add(cat,raw){
+ for(const line of raw.trim().split('\n')){
+  const [id,pic,name,detail,t,m,ref,kw='',safety='',note='',taste='',first='',tip='']=line.split('|');
+  foods[id]={cat,id,pic,name,detail,t:+t,m:+m,ref,kw,safety:+safety,note,taste,first:+first||+m,tip,mode:'fan'};
+ }
+}
+add('meat',`
+breast|breast|Pierś kurczaka|Filet w całości, bez kości|180|20|breast|kurczak piersi filet kurczę drobiowy|74|Jedna warstwa. Zwykle 20–25 min.|Daj mięsu odpocząć 5 min.
+thigh|thigh|Udka kurczaka|Górna część z kością|180|40|thigh:2|kurczak udko udziec uda udka nóżka nóżki|74|Skórą do góry. Zwykle 40–50 min.
+leg|leg|Pałki kurczaka|Podudzia z kością|180|40|leg|kurczak udka pałeczki nóżki pałka podudzie|74|Zwykle 40–45 min.|||Po 20 min obróć pałki.
+whole|whole|Cały kurczak|1,5 kg, bez nadzienia|180|90|whole2|kurczak w całości kurczę kura|74|Zostaw miejsce na swobodny obrót.|Sprawdź też przy udzie i skrzydle.|80|Po 45 min polej mięso sokiem z pieczenia.
+wing|wing|Skrzydełka|Z kurczaka, jedna warstwa|180|45|wing:2|skrzydełko kurczak skrzydła|74|Ułóż obok siebie. Pilnuj rumienienia.
+nuggets|breast|Nuggetsy|Domowe, małe kawałki w panierce|200|10|nuggets|nuggets kurczak kąski|74|Zwykle 10–15 min.|||W połowie obróć kawałki.
+turkey|breast|Pierś indyka|1 kg w jednym kawałku|170|60|turk:1|indyk indyka filet|74|Bez farszu. Grubość zmienia czas.||50
+loin|loin|Schab • 1 kg|W całości, pod przykryciem|180|60|loin:2|schabowy wieprzowina pieczeń|70|Dodaj pół szklanki soku jabłkowego i przykryj pokrywką do pieczenia.|Po wyjęciu odczekaj 15 min przed krojeniem.|50
+bigloin|loin|Schab • 1,5 kg|W całości, pod przykryciem|180|90|loin:2|schabowy wieprzowina pieczeń|70|Dodaj pół szklanki soku jabłkowego i przykryj pokrywką do pieczenia.|Po wyjęciu odczekaj 15 min przed krojeniem.|75
+chop|chops|Kotlety schabowe|Po 250 g, z kością, na gorących ziemniakach|180|20|chops:1|schab kotlet wieprzowina plaster plastry|70|Bez panierki. Ziemniaki wcześniej podpieczone.|Po wyjęciu odczekaj 3 min.| |Obróć kotlety po 10 min.
+neck|neck|Karkówka|1 kg w grubych plastrach, z warzywami|180|90|neck|karczek wieprzowina kark|70|Dodaj szklankę wody. Przykryj. Wstaw do zimnego pieca.|Sprawdź też miękkość. Zwykle 90–120 min. Odczekaj 3 min przed krojeniem.||Obróć w trakcie. Pilnuj, by płyn nie wysechł.
+ribs|ribs|Żeberka w sosie|Już uduszone do miękkości|160|15|ribs2:1|żeberko wieprzowina|74|Tylko do zrumienienia. Zwykle 15–20 min.|||Co 5 min posmaruj gorącym sosem.
+tenderloin|loin|Polędwiczka wieprzowa|350 g, już obsmażona z każdej strony|180|12|porkPL:1|wieprzowina polędwica|70|Czas dla obsmażonego środkowego kawałka.|Po upieczeniu odczekaj 5 min przed krojeniem.
+ham|loin|Szynka wieprzowa|1,5 kg w całości z cebulą|170|90|hampl:1|pieczeń wieprzowina szynki|70|W naczyniu żaroodpornym.|Po upieczeniu odczekaj co najmniej 3 min.|75
+saus|saus|Kiełbaski|Surowe, wieprzowe|170|20|saus|kiełbasa kiełbaski biała wieprzowina|71|Zwykle 20–25 min.|||Obróć kilka razy w trakcie.
+balls|balls|Pulpety wołowe|Małe kulki z serem|180|15|meatballs:1|wołowina kulki klopsy klopsiki mielone|71|Zwykle 15–20 min.|Zmierz w mięsie obok sera.
+loafmeat|beef|Pieczeń mielona|500 g wołowiny w keksówce|170|40|loaf:1|mielone wołowina klops rzymska|71|Zwykle 40–45 min.|Odczekaj 5 min przed krojeniem.
+beef|sauce|Gulasz wołowy|850 g mięsa w gorącym sosie|140|150|beef2|wołowina duszona wołowy|74|Wstaw już gotujący się gulasz pod przykryciem.|Zdejmij pokrywkę ostrożnie. Zwykle potrzeba jeszcze 30–60 min bez pokrywki, do miękkości.
+`);
+add('cake',`
+cookie|cookie|Pierniczki|Małe ciastka, grubość 3–5 mm|160|10|ginger|pierniki piernik gwiazdki ciasteczka świąteczne||Jedna warstwa z odstępami. Talerz może się kręcić.|Złote brzegi wystarczą. Nie czekaj, aż ściemnieją.|8
+ginger|ginger|Duży piernik|Orkiszowy, forma 25 × 11 cm|160|50|piernik|pierniki pierniczek świąteczny||Zwykle 50–60 min.
+babka|babka|Babka|W tortownicy|170|30|am|baba babka wielkanocna||Zwykle 30–45 min.
+sponge|sponge|Biszkopt|Tortownica 26 cm|160|40|am|tort biszkoptowy||Zwykle 40–45 min. Sprawdź środek.
+pie|pie|Szarlotka|3 jabłka pod cienkim ciastem|180|20|piep|jabłecznik z jabłkami||Zwykle 20–30 min.|Sprawdź, czy ciasto się zrumieniło i dopiekło.
+cheese|cheese|Mały sernik|300 g serka, forma 20 cm|160|30|cheese|sernik serowy||Tylko niski sernik.|Środek ma być ścięty.
+muffin|muffin|Babeczki|Małe muffinki z owocami|180|20|muff|muffiny muffins babeczka||Zwykle 20–25 min.
+nuts|ginger|Ciasto orzechowe|W tortownicy|170|30|am|orzechowiec orzechy||Zwykle 30–35 min.
+tart|pie|Tarta owocowa|Tortownica 28 cm|150|35|am|tarta owoce||Zwykle 35–45 min. Sprawdź spód.|Sprawdź, czy spód jest dopieczony.
+cherry|pie|Ciasto z wiśniami|W formie szklanej do pieczenia|170|35|am|wiśnie wiśniowe||Zwykle 35–45 min.
+brown|brownie|Brownie|Czekoladowe, forma 20 × 20 cm|160|30|brown3|brownies czekolada orzechy||Zwykle 30–35 min.|Wilgotny środek, bez surowego ciasta.
+lemon|lemon|Ciasto cytrynowe|Podłużna forma na 900 g|160|45|lemon|cytrynowiec cytrynowa||Zwykle 45–50 min.
+banana|banana|Chlebek bananowy|Podłużna forma na 900 g|140|70|banana|banany ciasto bananowe||Zwykle 70–75 min.
+biscuit|biscuit|Kruche ciastka|Z żurawiną, grubość 1 cm|160|12|biscuit2|ciasteczka żurawinowe||Zwykle 12–15 min.|Jasnozłote brzegi wystarczą.
+oats|biscuit|Ciastka owsiane|Małe, spłaszczone|160|10|oats|ciasteczka płatki owsiane||Zwykle 10–15 min.|Wyjmij, gdy są złociste.
+cinn|bun|Cynamonki|Wyrośnięte, w formie|180|30|cinn|ślimaczki drożdżówki bułki drożdżowe||Zwykle 30–35 min.|Sprawdź też ciasto między bułeczkami.||Zerknij po 20 min, czy wierzch się nie przypala.
+meringue|meringue|Małe bezy|Drobne beziki|100|60|meringue|beza beziki||Zwykle 60–75 min.|Suche bezy łatwo odchodzą od podłoża.
+apple|apple|Pieczone jabłka|Bez gniazd nasiennych|180|20|apple|jabłko jabłka owoce||Natnij skórkę dookoła.|Sprawdź miękkość.
+crumble|apple|Jabłka z kruszonką|Poduszone jabłka pod kruszonką|180|20|crumble|crumble||Mała porcja.|Sprawdź, czy kruszonka jest złocista i upieczona.
+`);
+add('fish',`
+fish|salmon|Łosoś|Filet, około 2–3 cm grubości|160|10|fish|łososiowy łososia filet|63|Zwykle 10–15 min.
+cod|fingers|Dorsz|Filet 175 g z kruszonką|180|10|cod:1|dorsza dorsz filet|63|Zwykle 10–15 min.
+carp|trout|Karp|Dzwonka, w jednej warstwie|180|20|carp|karpia karp wigilijny|63|Zwykle 20–25 min.|||Obróć w trakcie.
+trout|trout|Pstrąg|W całości, skóra nacięta|180|15|trout|pstrąga ryba w całości|63|Zwykle 15–20 min.
+sticks|fingers|Paluszki rybne|Domowe, świeże w panierce|180|15|fish2:1|paluszki dorsz|63|Ułóż w jednej warstwie.|||Obróć w połowie.
+`);
+add('veg',`
+potato|potato|Ziemniaki|Surowe łódeczki|180|35|potato|kartofle ziemniaczki ziemniak pieczone talarki||Ułóż pojedynczo. Zwykle 35–40 min.
+chips|fries|Frytki domowe|Grube, ze świeżych ziemniaków|180|45|chips|fryty ziemniaki||Zwykle 45–50 min.|||Kilka razy obróć.
+sweet|potato|Bataty|Łódeczki|180|40|sweet|słodkie ziemniaki||Zwykle 40–45 min.
+carrot|carrot|Marchewka|Podgotowana przez 5 minut|180|30|roastcarrots|marchew marchewki||Zwykle 30–40 min.
+broc|broccoli|Brokuł|Różyczki|160|25|broc|brokuły||Rozłóż luźno.|||Obróć w połowie.
+cauli|cauli|Kalafior|Różyczki|180|25|cauli2|kalafiora||Rozłóż luźno.|||Obróć w połowie.
+pumpkin|pumpkin|Dynia|Piżmowa, małe kostki|180|25|pumpkin|dynię||Zwykle 25–30 min.
+pumpkin2|pumpkin|Dynia w kawałkach|Piżmowa, grube łódeczki|180|35|pumpkin|dynię||Zwykle 35–45 min.
+zucchini|zucchini|Cukinia|W kawałkach|180|15|zucchini|cukinię kabaczek||Zwykle 15–20 min.|||Obróć w połowie.
+pepper|pepper|Papryka|Połówki, skórką do góry|200|30|pepper2|paprykę||Zwykle 30–35 min.|Skórka powinna się pomarszczyć.
+beet|veggies|Buraki|Ugotowane, pokrojone w ósemki|180|25|beet|buraczki burak
+asparagus|asparagus|Szparagi|Świeże, pojedyncza warstwa|180|12|asparagus|szparag
+tomato|veggies|Pomidory|Połówki, bez nadzienia|140|60|tomato|pomidor
+mush|mush|Pieczarki z serem|Podpieczone, z gotowym farszem|200|10|mush|grzyby pieczarka|74|Tylko do zapieczenia.|Sprawdź też, czy ser się roztopił.|8
+aub|veggies|Bakłażan|Nacięte połówki, bez farszu|200|30|aub|bakłażany
+`);
+add('meal',`
+thin|pizza|Pizza domowa|Cienka, 25 cm, gotowe dodatki|220|10|pizza|pizza świeża||Na gorącym spodzie do pizzy czas może być krótszy.|Sprawdź, czy spód jest dopieczony. Trzymaj do zrumienienia.|8
+golabki|sauce|Gołąbki|Z ugotowanym ryżem i usmażonym mięsem|200|30|golas|gołąbek kapusta|74|Podlej rosołem. Piecz pod przykryciem.
+pasta|lasagne|Zapiekanka z makaronu|Ugotowany makaron z sosem i serem|180|15|casserole|makaronowa spaghetti|74|Zwykle 15–20 min.
+lasagna|lasagne|Lasagne domowa|Ze świeżym makaronem i ugotowanym sosem|180|25|lasagna|lazania zapiekanka lasagna|74|Zwykle 25–30 min.
+gratin|potato|Zapiekanka ziemniaczana|Cienkie plasterki w śmietance|140|60|gratin|ziemniaki gratin|74|Zwykle 60–75 min.|Sprawdź też, czy ziemniaki są miękkie.
+quiche|pie|Tarta bez spodu|Masa jajeczna z warzywami|160|25|quiche|quiche omlet jajka zapiekanka|71|Zwykle 25–30 min.|Sprawdź, czy jajka się ścięły.
+toast|toast|Tosty z serem|Podwójne, z szynką|170|20|toast|kanapki zapiekane grzanki tosty||Z gotową szynką.|Sprawdź, czy są gorące i złociste.
+waf|twists|Kiełbaski w cieście|Małe, wieprzowe w cieście francuskim|180|25|waf|kiełbasa parówki rogaliki|71|Ułóż z odstępami.|Sprawdź temperaturę kiełbaski i dopieczenie ciasta.
+`);
+add('bun',`
+bread|loaf|Chleb pszenny|Wyrośnięty, forma na 900 g|200|30|bread|bochenek chlebek biały||Zwykle 30–35 min.|Złoty, dopieczony spód wydaje głuchy dźwięk przy stuknięciu.
+rolls|rolls|Bułki razowe|Małe, wyrośnięte|180|15|rolls|bułeczki bułka domowe drożdżowe||Zostaw odstępy.|Sprawdź, czy się zrumieniły i są dopieczone.
+scones|rolls|Kruche bułeczki|Małe, na proszku do pieczenia|200|12|scones|scones bułki||Zwykle 12–15 min.|Sprawdź, czy są złociste i dopieczone.
+flaky|twists|Paluchy serowe|Z ciasta francuskiego|180|20|flaky|ciasto francuskie paluszki||Zwykle 20–25 min.|Ciasto powinno urosnąć i się zrumienić.
+`);
+function item(id,cat,pic,name,detail,mode,t,m,kw='',note=''){
+ foods[id]={cat,id,pic,name,detail,mode,t,m,first:m,kw,note,ref:cat==='def'?'deff':'am',safety:cat==='warm'&&id!=='micro'?74:0};
+}
+for(const [id,pic,name] of [['pizza','pizza','Pizza mrożona'],['fries','fries','Frytki mrożone'],['lasagne','lasagne','Lasagne mrożona'],['fingers','fingers','Paluszki rybne mrożone'],['baguette','toast','Zapiekanka mrożona'],['froll','rolls','Bułki do odpiekania'],['fchick','breast','Nuggetsy mrożone'],['other','snow','Inna mrożonka']])
+ item(id,'frozen',pic,name,'Ustawienia z opakowania','fan',0,0,'mrożonki mrożone');
+item('dinner','warm','meal','Obiad na talerzu','Jedna porcja, już ugotowana','micro',700,60,'mięso kurczak schab ziemniaki podgrzać odgrzać','Rozłóż równomiernie. Przykryj luźno.');
+item('soup','warm','soup','Zupa','Miseczka z lodówki','micro',450,60,'rosół pomidorowa','Zamieszaj przed grzaniem. Zostaw miejsce w misce.');
+item('sauce','warm','sauce','Sos lub gulasz','Miseczka, gotowa potrawa','micro',700,60,'mięso','Przykryj luźno. Mieszaj pomiędzy cyklami.');
+item('vegheat','warm','veg','Warzywa','Porcja ugotowanych warzyw','micro',700,60,'ziemniaki marchewka','Przykryj luźno. Przemieszaj po grzaniu.');
+item('micro','warm','micro','Własna moc i czas','Mam ustawienia mikrofal','micro',0,0,'waty czas mikrofale mikrofala');
+item('defmeat','def','loin','Mięso','200 g do 1 kg','def',1,0,'kurczak schab drób wołowina');
+item('defveg','def','veg','Warzywa','100 do 500 g','def',2,0,'brokuły');
+item('defbread','def','bread','Pieczywo','Mała porcja, na czas','def',3,30,'bułka bułki chleb','Zdejmij woreczek i klipsy. Zajrzyj po 30 sekundach.');
+item('deftime','def','time','Inna potrawa','Znam czas rozmrażania','def',3,0,'ryba ryby czas');
+for(const id of ['fan','lower','topfan','grill']) item(id,'own',id,modes[id][0],({fan:'Znam stopnie i czas lub zatrzymam ręcznie',lower:'Do mocniejszego pieczenia spodu',topfan:'Do rumienienia z nawiewem',grill:'Opiekanie od góry, poziom 1–3'})[id],id,0,0,'ręcznie samodzielnie własny przepis stopnie czas');
+const related={meat:['defmeat','dinner'],fish:['fingers'],meal:['pizza','lasagne','baguette','fries'],bun:['cinn','toast','froll','defbread'],veg:['gratin','fries'],cake:['flaky'],own:['micro','deftime']};
+const programs=['Świeże warzywa','Obrane, ugotowane ziemniaki','Pieczone ziemniaki','Kawałki kurczaka lub ryby','Ciasto','Szarlotka','Tarta wytrawna','Napój lub zupa','Obiad na talerzu','Sos lub gulasz','Mrożona pizza','Mrożone frytki','Mrożona lasagne'];
