@@ -190,3 +190,113 @@ a{display:block;text-underline-offset:4px;color:#103e94;min-height:48px;padding:
 .filter{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .filter button{border:1px solid #ccd6e5;color:#16428f;background:white;border-radius:20px;padding:8px 11px;font-size:.94rem}
 .filter .sel{background:#183c74;color:white;border-color:#183c74}
+/* Primary actions, then food pictures. */
+.shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.shortcut{min-height:112px;flex-direction:column;border-radius:20px;align-items:flex-start;text-align:left;gap:6px;justify-content:space-between;font-size:1.04rem;line-height:1.16;box-shadow:var(--shade);padding:12px 14px}
+.shortcut span{max-width:100%}
+.shortcut small{margin-top:5px;font-size:.93rem;font-weight:400}
+.mainChoice{color:white;background:#1545ae;border:1px solid #163b88}
+.mainChoice small{color:white}
+.autoChoice{color:#2e2618;background:#ffdea0;border:1px solid #e8bc69}
+.autoChoice small{color:#493413}
+.shortcut .ico-auto{width:63px;height:32px;padding:3px 4px;color:#ffe4a8;background:#352811;border-radius:8px}
+.autoChoice .ico-auto text{font-size:14px}
+.lookup{margin:8px 0 12px}
+.lookup .find{flex:.8}
+.lookup .own{flex:1.2;background:#fff;color:var(--ink);border-color:#d1dce8}
+.homeview h1{font-size:clamp(1.46rem,6.6vw,2.1rem);margin:7px 0 13px}
+.homeview .tiles{margin:10px 0}
+.homeview .tile .food{width:min(92%,clamp(77px,11.3svh,124px))}
+.tile{font-size:clamp(1rem,4.95vw,1.15rem)}
+.tall{min-height:60px}
+.page>.row,.plan>.row{margin-top:10px}
+.page>.row+.row{margin-top:9px}
+.autolist{display:grid;grid-template-columns:100%;gap:8px}
+.autolist .program{min-height:69px;padding:7px 9px;margin:0;font-size:1.04rem;gap:9px}
+.program .food{width:54px}
+.program span:nth-child(2){flex:1}
+.program b{border-radius:8px;background:#fff1cf;color:#49300c;padding:7px 9px;font-size:1.05rem}
+.program>.ico{color:#294565}
+.autohero{display:flex;align-items:center;gap:17px;border-radius:22px;border:1px solid #e5cc98;padding:11px 15px;background:#fff3d4;margin:16px 0}
+.autohero b{font-size:1.52rem;letter-spacing:-.03em}
+.autohero .food{width:clamp(68px,22vw,98px)}
+.autohero small{color:#3f332d;font-size:1rem}
+.stepcount{display:flex;gap:10px;align-items:center;font-size:.94rem;color:var(--muted);font-weight:700}
+.stepcount .progress{flex:1;margin:0}
+.stepcount .progress i{height:8px}
+.stepTitle{margin:13px 0}
+.track{flex-wrap:wrap}
+.guide .match .ico{background:#152844;color:#ffcc90}
+.guide .value{background:#152844}
+.guided .footline{display:grid;grid-template-columns:1fr 1fr}
+.footline button{min-height:50px;border-radius:14px;border:1px solid var(--stroke);background:white;padding:7px}
+.footline .stoplink{background:#fff1ee;border-color:#efcec7}
+.guide .caution{color:#62280c;background:#ffedc8}
+.guide .lead{background:#e8effb;color:#213b5d}
+.stepTitle .bigkey{background-color:#e3ecf8;color:#152f54}
+.stepTitle .lit{background:var(--yellow);color:#19170c;border-color:#904408}
+.stepTitle .lit .ico-auto{width:63px}
+.panel{color:#1b2736}
+.stepTitle h1{font-size:clamp(1.34rem,6.25vw,1.86rem)}
+.guide .cta{font-size:1.11rem}
+.guide .actions{margin-top:10px}
+.guide .actions .cta{margin-top:0}
+.guide .alt{color:#14396b;border:1px solid #aebfd2}
+.stepTitle .ovenArt{width:92px}
+.guide .ico-auto text{font-size:13px}
+.measurement{color:#58340c;font-size:1.02rem}
+.numbers div{min-width:0;overflow-wrap:anywhere}
+.numbers b{font-size:clamp(1.28rem,7.1vw,1.94rem)}
+.mode{flex-wrap:wrap;gap:6px}
+.mode>strong{flex:1;min-width:55%}
+.mode>span{font-size:.92rem}
+.track span{flex-shrink:1;overflow-wrap:anywhere}
+.guide>p,.page>p{font-size:1.05rem}
+.stepTitle,.foodhead{overflow-wrap:anywhere}
+.shortcut .ico-auto{width:65px;height:34px}
+@media(min-width:650px){
+ .shortcut{flex-direction:row;align-items:center;justify-content:flex-start;gap:17px;min-height:96px;font-size:1.22rem;padding:16px 24px}
+ .shortcut .ico-book{width:48px;height:48px}
+ .lookup{gap:12px;margin:14px 0}
+ .lookup .own,.lookup .find{flex:1}
+ .homeview .tile .food{width:min(95%,141px)}
+ .tile{min-height:170px}
+ .shortcuts{gap:14px}
+ .homeview h1{margin-top:0}
+}
+@media(max-width:365px){
+ .shortcut{font-size:1rem;padding:10px;min-height:106px}
+ .shortcut small{font-size:.89rem}
+ .tile span:last-child{line-height:1.13}
+ .program .food{width:40px}
+ .footline .ico{width:21px}
+ .mode .ico{width:30px}
+ .numbers div+div{padding-left:9px}
+ .bigkey .ico{width:38px;height:38px}
+ .guide .match .ico{width:55px;height:55px}
+}
+@media(max-height:670px){
+ .stepTitle{margin:8px 0}
+ .stepTitle .ico{width:40px;height:40px}
+ .guide .panel{margin:5px 0;max-height:120px}
+ .guide .cta,.guide .alt{min-height:50px;padding:10px}
+ .guide p{margin:7px 0}
+ .guide .match{padding:9px}
+}
+@media(max-height:480px){nav{position:static}main{padding-bottom:12px}}
+.urgent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.urgent button{min-height:84px;flex-direction:column;border-radius:17px;background:#fff;border:1px solid var(--stroke);box-shadow:var(--shade);padding:10px 6px}
+.urgent .red{background:#ffefeb;border-color:#ffcfc6}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:-9px 0 16px}
+.presets button{border:1px solid #c6d9fc;min-width:50px;border-radius:12px;flex:1;background:#eef4ff;color:#133f93;padding:5px;font-size:1.04rem}
+.presets .sel{background:#183c74;color:white;border-color:#183c74}
+.twoPress{display:flex;align-items:center;gap:12px;font-weight:700;font-size:1.12rem}
+.twoPress b{background:#193965;color:white;border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
+.twoPress .ico{background:#ffdc5a;color:#19170c;border-radius:10px;padding:4px}
+.doubleKey .panel{max-height:114px;margin:6px 0}
+.shortcut .ico-auto text{font-size:12px}
+.shortcut .ico-auto{padding:1px 5px}
+.microwaveGuard{display:flex;align-items:center;gap:12px;margin:10px 0}
+.microwaveGuard .ico{background:#152844;color:#ffcc90;border-radius:9px;padding:4px;width:47px;height:47px}
+.keygrid button small{max-width:100%;overflow-wrap:normal}
+@media(max-width:350px){.keygrid{gap:5px}.keygrid button small{font-size:.84rem}}

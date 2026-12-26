@@ -10,18 +10,18 @@ mic:'<rect x="14" y="4" width="12" height="21" rx="6"/><path d="M8 19a12 12 0 0 
 check:'<path d="m6 22 9 9L34 9" stroke-width="4"/>',
 repeat:'<path d="M6 17A14 14 0 1 1 9 30M5 8v10h10"/>',
 book:'<path d="M4 6q9-2 16 3 6-5 16-3v26q-10-2-16 3-7-5-16-3ZM20 9v26M9 14h6m10 0h6M9 20h6m10 0h6"/>',
-time:'<circle cx="20" cy="20" r="15"/><path d="M20 9v12l7 5"/>',
-stop:'<rect x="7" y="14" width="23" height="22" rx="1"/><circle cx="22" cy="6" r="3.6"/><path d="M26 6h11v4m-5-4v3"/>',
-start:'<path d="M9 5v30l24-15Z"/>',
-set:'<path d="m14 7-10 13 10 13m12-26 10 13-10 13"/>',
+time:'<circle cx="20" cy="20" r="16"/><path d="M20 8v12l7 4"/>',
+stop:'<rect x="5" y="15" width="21" height="21" rx=".7"/><path d="M27 8a4.6 4.6 0 1 1 0-3h10v4"/>',
+start:'<path d="M10 6v28l22-14Z"/>',
+set:'<path d="m13 8-10 12 10 12m14-24 10 12-10 12"/>',
 minus:'<path d="M6 20h28"/>',
 plus:'<path d="M6 20h28M20 6v28"/>',
-hot:'<path d="M3 19C6-1 32-1 37 17m-6-4 6 4 1-7M37 21C34 41 8 41 3 23m6 4-6-4-1 7M14 27c-4-6 4-8 0-14M20 27c-4-6 4-8 0-14M26 27c-4-6 4-8 0-14"/>',
-sun:'<path d="M20 4v8M4 20h8M20 28v8M8 8l6 6M8 32l6-6m12 0 6 6"/>',
-micro:'<path transform="rotate(-32 20 20)" d="M4 13c11-10 21 9 32-1M4 21c11-10 21 9 32-1M4 29c11-10 21 9 32-1"/>',
+hot:'<path d="M4 20A16.3 16.3 0 0 1 36 16M.9 16.5l3.1 3.5 3.4-4M36 20A16.3 16.3 0 0 1 4 24m35-.5L36 20l-3.4 4M14.4 13c4 6-4 8 0 14M20 13c4 6-4 8 0 14M25.6 13c4 6-4 8 0 14"/>',
+sun:'<path d="M20 3v6M8 8l4.3 4.3M3 20h6M8 32l4.3-4.3M20 31v6M27.7 27.7 32 32"/>',
+micro:'<path stroke-width="2.9" d="M4 19C4 8 19 15 19 4M9.5 24.5C9.5 13.5 24.5 20.5 24.5 9.5M15 30C15 19 30 26 30 15M20.5 35.5C20.5 24.5 35.5 31.5 35.5 20.5"/>',
 wave:'<path d="M5 13c10-9 20 8 30-1M5 21c10-9 20 8 30-1M5 29c10-9 20 8 30-1"/>',
-def:'<path d="M11 3v17M4 7l14 9M4 16l14-9M10 23Q0 35 10 35T10 23M27 21Q16 35 27 35T27 21M28 5Q19 17 28 17T28 5"/>',
-auto:'<text x="20" y="25" text-anchor="middle" fill="currentColor" stroke="none" font-size="13" font-weight="bold">AUTO</text>',
+def:'<g stroke-width="2.25"><path d="M10 2v16M3 6l14 8M3 14l14-8M7.5 3.5 10 5.5l2.5-2m-5 13 2.5-2 2.5 2M4 9l2-1-1-3m10 10-1-3 3-1M4 11l2 1-1 3M15 5l-1 3 3 1M10 23C8 27 5 30 5 33a5 5 0 0 0 10 0c0-3-3-6-5-10ZM22 12v5h15l-2-11H26m0-4h6v4"/><circle cx="30" cy="30" r="7.5"/><path d="M30 25v5l3 2"/></g>',
+auto:'<text x="20" y="25" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial, sans-serif" font-size="12.6" font-weight="bold">AUTO</text>',
 lock:'<rect x="8" y="16" width="24" height="20" rx="3"/><path d="M13 16V9a7 7 0 0 1 14 0v7M20 24v4"/>',
 timer:'<circle cx="20" cy="23" r="13"/><path d="M15 4h10M20 4v6m12 4 3-4M20 15v9l6 2"/>',
 therm:'<path d="M15 23V9a5 5 0 0 1 10 0v14a8 8 0 1 1-10 0ZM20 15v15m10-20h4m-4 6h3"/><circle cx="20" cy="29" r="2"/>',
@@ -36,7 +36,8 @@ more:'<circle cx="8" cy="20" r="2"/><circle cx="20" cy="20" r="2"/><circle cx="3
 info:'<circle cx="20" cy="20" r="16"/><path d="M20 19v10m0-18v1"/>',
 cross:'<path d="M8 8l24 24M8 32 32 8"/>'
 };
-symbols.combo=symbols.sun+'<g transform="translate(15 -1) scale(.66)">'+symbols.micro+'</g>';
+symbols.combo='<path d="M18 3v6M6 8l4.3 4.3M2 20h6M6 32l4.3-4.3M18 31v6"/><g transform="translate(12 5) scale(.74)">'+symbols.micro+'</g>';
+symbols.mwDisplay='<rect x="1.5" y="4" width="37" height="32"/><g transform="translate(6 6) scale(.7)">'+symbols.wave+'</g>';
 const rotor=[0,120,240].map(a=>'<path transform="rotate('+a+' 20 20)" fill="currentColor" stroke="none" d="M19 21C10 15 18 7 24 12C26 14 22 15 21 21Z"/>').join('');
 symbols.fan='<rect x="1.5" y="4" width="37" height="32"/><circle cx="20" cy="20" r="12"/>'+rotor;
 symbols.lower='<rect x="1.5" y="3" width="37" height="34"/><path d="M7 32h26"/><g transform="translate(2 0) scale(.9)"><circle cx="20" cy="20" r="12"/>'+rotor+'</g>';
@@ -45,12 +46,14 @@ function ic(k,n=29,solid=false){return '<svg aria-hidden="true" class="ico ico-'
 const keys=['micro','sun','combo','def','auto','hot','time','set','start','minus','plus','stop'];
 const keynames=['Mikrofale','Pieczenie','Tryb łączony','Rozmrażanie','AUTO','Nagrzewanie','Zegar','Wybór ustawienia','Start','Minus','Plus','Stop i blokada'];
 const pad=x=>String(x).padStart(2,'0');
+let panelNumber=0;
 function panel(k,show=''){
+const gid='glass'+(++panelNumber);
 const sel=k==='pm'?['minus','plus']:[k];
-return '<svg class="panel" role="img" aria-label="Panel piekarnika. '+(k==='pm'?'Minus i plus':keynames[keys.indexOf(k)]||'Wyświetlacz')+'" viewBox="0 0 420 125" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="glass" x2="0.15" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eeedec"/></linearGradient></defs><rect x="2" y="6" width="416" height="111" rx="10" fill="url(#glass)" stroke="#a9a59f" stroke-width="1.5"/><path stroke-width="4" stroke="#413c39" d="M12 118h396"/><path stroke-width="1.5" stroke="#adaaa6" d="M12 62h119m158 0h119"/><rect x="146" y="23" width="128" height="78" rx="2" fill="#211f20" stroke="#575551" stroke-width="1.5"/>'+
-(symbols[show]?'<g color="#ff9e7e" transform="translate(188 40) scale(1.1)">'+symbols[show]+'</g>':'<text x="210" y="70" text-anchor="middle" stroke="none" fill="#ff9378" font-size="25" font-family="Dom, sans-serif" font-weight="bold">'+esc(show)+'</text>')+
+return '<svg class="panel" role="img" aria-label="Panel piekarnika. '+(k==='pm'?'Minus i plus':keynames[keys.indexOf(k)]||'Wyświetlacz')+'" viewBox="0 0 420 125" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="'+gid+'"  x2="0.15" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eeedec"/></linearGradient></defs><rect x="2" y="6" width="416" height="111" rx="10" fill="url(#'+gid+')" stroke="#a9a59f" stroke-width="1.5"/><path stroke-width="4" stroke="#413c39" d="M12 118h396"/><path stroke-width="1.5" stroke="#adaaa6" d="M12 62h119m158 0h119"/><rect x="146" y="30" width="128" height="64" rx="2" fill="#211f20" stroke="#575551" stroke-width="1.5"/>'+
+(symbols[show]?'<g color="#ffad85" stroke="#ffad85" transform="translate(185 37) scale(1.25)">'+symbols[show]+'</g>':'<text x="210" y="70" text-anchor="middle" stroke="none" fill="#ff9378" font-size="25" font-family="Dom, sans-serif" font-weight="bold">'+esc(show)+'</text>')+
 keys.map((v,i)=>{const hit=sel.includes(v),x=(i<6?29:307)+42*(i%3),y=(i%6<3?37:87);
-return '<g transform="translate('+x+' '+y+')" color="'+(hit?'#211a15':'#686560')+'">'+(hit?'<circle r="21" class="flash" fill="#ffda54" stroke="#962c12" stroke-width="3"/>':'')+'<g transform="scale('+(hit?.75:v==='auto'?.72:.59)+') translate(-20 -20)">'+symbols[v]+'</g></g>'}).join('')+'</svg>'}
+return '<g transform="translate('+x+' '+y+')" color="'+(hit?'#211a15':'#414854')+'" stroke="currentColor">'+(hit?'<circle r="19" class="flash" fill="#ffda54" stroke="#962c12" stroke-width="3"/>':'')+'<g transform="scale('+(hit?.80:v==='auto'?.8:.665)+') translate(-20 -20)">'+symbols[v]+'</g></g>'}).join('')+'</svg>'}
 function oven(full){return '<svg class="ovenArt" aria-hidden="true" viewBox="0 0 250 190" fill="none" stroke="#3b342c" stroke-width="3" stroke-linejoin="round"><rect x="5" y="5" width="240" height="177" rx="10" fill="#fff"/><path d="M6 44h238"/><rect x="92" y="15" width="66" height="20" fill="#312e2b"/>'+[45,60,75,175,190,205].map(x=>'<path d="M'+x+' 19v2m0 7v2" stroke-width="5"/>').join('')+'<rect x="19" y="56" width="212" height="112" rx="9" fill="#4a4741"/><path d="M23 70h204" stroke="#eee"/><ellipse cx="125" cy="144" rx="82" ry="13" fill="#dad6cf" stroke="#edeeeb"/><ellipse cx="125" cy="140" rx="82" ry="13" fill="#97948e" stroke="white"/>'+(full?'<path d="M62 105h126l-10 32q-52 15-106 0Z" fill="#86c3b4"/><ellipse cx="125" cy="105" rx="63" ry="12" fill="#ffbb4e" stroke="#c3efe5" stroke-width="6"/>':'')+'</svg>'}
 symbols.next='<path d="m15 8 12 12-12 12" stroke-width="4"/>';
 symbols.back='<path d="M22 7 9 20l13 13M10 20h25" stroke-width="3.5"/>';
@@ -61,6 +64,7 @@ for(const [file,ids] of Object.entries({
  start:'babka soup bread book',
  foods:'cookie ginger pie cheese muffin sponge potato pizza apple fries lasagne toast meal sauce veg rolls',
  roast:'whole loin salmon veggies breast leg wing thigh ribs chops balls saus beef neck trout fingers',
+ polish:'boiled jacket quiche nuggets cod carp golabki tenderloin beet tomato aub gratin baguette waf cherry tart',
  garden:'carrot broccoli cauli pumpkin zucchini pepper mush asparagus biscuit brownie bun meringue twists lemon banana loaf'
 })){
  const n=file==='start'?2:4;

@@ -20,5 +20,13 @@
 </head>
 <body>
 <div id="app"><noscript>Włącz JavaScript w przeglądarce.</noscript></div>
+<script>
+window.addEventListener('load',function(){
+ var a=document.getElementById('app');
+ if(!a.querySelector('main')){
+  a.innerHTML='<main><h1>Nie wczytano aplikacji.</h1><p>Sprawdź połączenie z internetem i odśwież.</p><button class="cta" onclick="location.reload()">Odśwież aplikację</button></main>';
+ }
+});
+</script>
 <div id="status" role="status" aria-live="polite"></div>
 </body></html>
