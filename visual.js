@@ -71,3 +71,8 @@ for(const [file,ids] of Object.entries({
  ids.split(' ').forEach((k,i)=>pics[k]='background-image:url('+file+'.webp);background-size:'+n*100+'%;background-position:'+i%n*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%');
 }
 function photo(k){return pics[k]?'<span aria-hidden="true" class="food" style="'+pics[k]+'"></span>':ic(k,42)}
+symbols.zoom='<circle cx="17" cy="17" r="12"/><path d="m26 26 10 10M11 17h12m-6-6v12"/>';
+symbols.down='<path d="m8 14 12 12 12-12" stroke-width="3.5"/>';
+symbols.pause='<path d="M13 8v24m14-24v24" stroke-width="6"/>';
+symbols.bell='<path d="M6 28h28q-4-4-4-12a10 10 0 0 0-20 0q0 8-4 12M16 33q4 5 8 0M18 5V3h4v2"/>';
+symbols.star='<path d="M20 3l5.2 11 12 1.4-8.8 8.5 2.4 12L20 30l-10.8 5.9 2.4-12-8.8-8.5L14.8 14Z"/>';

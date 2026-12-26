@@ -1,7 +1,6 @@
 'use strict';
 const app=$('#app'), safeget=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},
 save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-let state={p:'home'},stack=[],narration='',voice=!!safeget('piec4.voice',false),timer,ready=false,playing=false,utter;
 const saved=safeget('piec4.fav',[]);
 const owns=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function importSaved(){
@@ -32,18 +31,12 @@ function validConfig(c){
 const validList=a=>Array.isArray(a)?a.filter(validConfig):[];
 let fav=validList(safeget('fav6',importSaved()));
 let latestFoods=validList(safeget('recent6',[]));
-const recent=()=>latestFoods;
 const bt=(act,body,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-do="'+esc(act)+'" '+attrs+'>'+body+'</button>';
-const row=(act,icon,name,sub='',cls='')=>bt(act,'<span class="picture">'+photo(icon)+'</span><span class="left">'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+ic('next',23),'row '+cls);
 const h=t=>'<h1 tabindex="-1">'+esc(t)+'</h1>';
 const para=(t,cls='')=>t?'<p class="'+cls+'">'+esc(t)+'</p>':'';
 const sub=t=>'<h2>'+esc(t)+'</h2>';
 const link=(ref,name)=>'<a href="'+esc(sources[ref])+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>';
 const msg=t=>{clearTimeout(timer);$('#status').textContent=t;timer=setTimeout(()=>$('#status').textContent='',3800)};
-const cta=(act,title,icon='arrow',cls='')=>bt(act,esc(title)+ic(icon,30),'cta '+cls);
-const problem=(act='info:stop')=>bt(act,ic('stop',24)+'Jak przerwać?','stoplink');
-const repeat=()=>bt('repeat',ic('sound',24)+'Odczytaj tekst','link');
-const wide=(title,body)=>'<div class="page">'+h(title)+body+'</div>';
 function spoken(text){
  const count=(n,singular,few,many)=>n===1?singular:n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?few:many;
  const mins=n=>n===1?'jedną minutę':n+' '+count(n,'minutę','minuty','minut');
@@ -78,497 +71,542 @@ function spoken(text){
  .replaceAll('×','na').replace(/\.\s*\./g,'.').replaceAll('?.','?');
 }
 
-function speak(){
- const synth=window.speechSynthesis;
- if(!synth||!window.SpeechSynthesisUtterance){voice=false;save('piec4.voice',false);msg('Brak odczytu. Pomoc → Nie słyszę głosu.');return}
- synth.cancel();
- const phrase=spoken(narration);
- const u=utter=new window.SpeechSynthesisUtterance(phrase);
- u.lang='pl-PL';u.rate=.88;
- const pl=(synth.getVoices?.()||[]).filter(v=>/^pl/i.test(v.lang));
- if(pl.length)u.voice=pl.find(v=>v.localService)||pl[0];
- u.onerror=e=>{if(utter===u&&!['interrupted','canceled'].includes(e.error))msg('Sprawdź polski głos w telefonie. Pomoc → Nie słyszę głosu.')};
- synth.speak(u);
+let state={p:'home'},trail=[],timer,ready=false,wake=null;
+let counts=safeget('kitchen.counts',{}),speech=[],utter=null;
+if(typeof counts!=='object'||Array.isArray(counts))counts={};
+const activeFeed=()=>state.n?autoSheet(state.n):sheet(state.c);
+const groupIds=cat=>Object.keys(foods).filter(id=>foods[id].cat===cat);
+const titleOf=s=>s.n?programs[s.n-1]:foods[s.c.id].name;
+const row=(act,pic,name,subtext='',cls='')=>bt(act,
+ (pic?'<span class="pic">'+photo(pic)+'</span>':'')+'<span class="copy">'+esc(name)+(subtext?'<small>'+esc(subtext)+'</small>':'')+'</span>'+ic('next',22),'row '+cls);
+const minor=(act,k,name,cls='')=>bt(act,(k?ic(k,25):'')+esc(name),'minor '+cls);
+const goBtn=(act,t)=>bt(act,esc(t)+ic('arrow',28),'primary');
+const fold=(name,body,icon='')=>'<details><summary>'+(icon?ic(icon,26):'')+'<span>'+esc(name)+'</span>'+ic('down',21)+'</summary>'+body+'</details>';
+const list=rows=>'<div class="list">'+rows.join('')+'</div>';
+const problem=()=>minor('info:stop','stop','Jak przerwać?','danger');
+const back=()=>minor('back','back','Wróć','back');
+const topBar=()=>'<header>'+(state.p==='home'?'<div class="brand">'+ic('brand',38)+'Mój piekarnik</div>'+minor('search','search','Szukaj'):
+ (state.p==='focus'?minor('dismiss','back','Cała lista'):back())+minor('home','home','Menu'))+'</header>';
+const readBtn=()=>bt('speak',ic('sound',26)+'Czytaj','read','aria-label="Czytaj na głos"');
+const entry=(id,context=false)=>{
+ const f=foods[id],prefix=context?(f.cat==='def'?'Rozmroź • ':f.cat==='warm'&&id!=='micro'?'Podgrzej • ':''):'';
+ return row('food:'+id,f.pic,prefix+f.name,f.detail);
+};
+const autoRow=n=>{const a=programData(n);return row('auto:'+n,a.pic,a.title,a.code)};
+const favIndex=c=>fav.findIndex(x=>['id','t','m','pre','manual'].every(k=>x[k]===c[k]));
+function brief(c){
+ if(weight(c))return target(c)+' • '+duration(c);
+ if(c.manual)return target(c)+' • ręczne zatrzymanie';
+ if(!bake(c))return target(c)+' • '+shortTime(c.m);
+ if(bake(c)&&c.m<10)return target(c)+' • przerwij po '+c.m+' min';
+ return target(c)+' • '+duration(c);
 }
-function voiceButton(){return bt('voice',ic('sound',26)+(voice?'Wycisz':'Czytaj'),'voice '+(voice?'on':''),'aria-pressed="'+voice+'"')}
-function appHeader(){
- return '<header>'+(state.p==='home'?'<div class="logo">'+ic('brand',39)+'Mój piekarnik</div>':bt('back',ic('back',28)+'Wróć','back'))+voiceButton()+'</header>';
+const savedRow=(c,i,a)=>row(a+':'+i,foods[c.id].pic,(c.mode==='def'?'Rozmroź • ':c.mode==='micro'&&c.id!=='micro'?'Podgrzej • ':'')+foods[c.id].name,brief(c));
+function remember(c){
+ if(!validConfig(c))return;
+ latestFoods=[{...c},...latestFoods.filter(x=>x.id!==c.id)].slice(0,6);
+ save('recent6',latestFoods);
+ const v=counts[c.id];
+ if(!v||!Number.isFinite(v.n)||Date.now()-v.last>600000)counts[c.id]={n:Math.min(999,(Number(v?.n)||0)+1),last:Date.now()};
+ save('kitchen.counts',counts);
 }
-function bottom(){
- return '<nav aria-label="Menu">'+[['home','home','Menu'],['fav','heart','Moje dania'],['help','help','Pomoc'],['info:stop','stop','Jak przerwać?']].map(([a,i,t])=>bt(a,ic(i,27)+t,(state.p===a?'active ':'')+(i==='stop'?'red':''))).join('')+'</nav>';
-}
-const category=k=>bt('cat:'+k,photo(cats[k][1])+'<span>'+cats[k][0]+'</span>','tile tile-'+k);
-const choices=ids=>'<div class="rows">'+ids.map(id=>{
- const f=foods[id];let name=f.name,detail=f.detail;
- if(state.p!=='cat'||state.k!==f.cat){if(f.cat==='def')name='Rozmroź • '+name;if(f.cat==='warm'&&id!=='micro')name='Podgrzej • '+name}
- return row('food:'+id,f.pic,name,detail)
-}).join('')+'</div>';
-const quick=(c,i,group)=>row(group+':'+i,foods[c.id].pic,foods[c.id].name,c.t?target(c)+'  ·  '+(c.manual?'Zatrzymam ręcznie':bake(c)&&c.m<10?'Przerwij po '+c.m+' min':duration(c)):foods[c.id].detail);
-const shortcut=(act,icon,label,extra,cls='')=>bt(act,ic(icon,32)+'<span>'+label+'<small>'+extra+'</small></span>','shortcut '+cls);
-const custom=()=>row('cat:own','book','Mam własny przepis','Stopnie, czas lub moc w watach','blue');
 function home(){
- narration='Masz własny przepis? Wybierz pierwszy przycisk. Obok są programy auto. Możesz też wybrać obrazek dania.';
- return '<div class="homeview">'+h('Co przygotowujesz?')+
- '<div class="shortcuts">'+shortcut('cat:own','book','Mam własny przepis','Stopnie i czas','mainChoice')+
- shortcut('auto','auto','Programy AUTO','P01 – P13','autoChoice')+'</div>'+
- '<div class="lookup">'+bt('search',ic('search',25)+'Szukaj','find')+bt('keys',ic('manual',25)+'Przyciski pieca','own')+'</div>'+
- '<div class="tiles">'+Object.keys(cats).slice(0,8).map(category).join('')+'</div>'+
- '<div class="rows">'+row('cat:frozen','snow','Mrożonki do pieczenia')+row('info:heatup','hot','Jak nagrzać piec?')+row('info:lock','lock','Jak odblokować?')+row('info:time','time','Ustaw godzinę')+'</div>'+
- (recent().length?sub('Ostatnio wybrane dania')+'<div class="rows">'+recent().slice(0,2).map((c,i)=>quick(c,i,'recent')).join('')+'</div>':'')+
- bt('about','Amica AMMB44E2GCW X-TYPE '+ic('info',21),'model')+'</div>';
+ return '<section class="home">'+h('Co chcesz zrobić?')+
+ list([row('food:fan','book','Mam własny przepis','Ustawię stopnie i czas','book'),
+ row('bake','babka','Chcę coś upiec','Dobierz ustawienia','cake'),
+ row('cat:warm','soup','Podgrzać jedzenie','','warm'),
+ row('cat:def','bread','Rozmrozić','','cool')])+
+ '<div class="quick">'+minor('auto','auto','Programy AUTO','auto')+minor('help','help','Pomoc')+'</div>'+
+ (fav.length||latestFoods.length?minor('saved','heart','Moje dania','mine'):'')+
+ '</section>';
 }
-function ownMenu(){
- narration='Co podano w przepisie? Termoobieg ze stopniami, mikrofale z mocą w watach, czy inny tryb? Jeśli znasz wagę potrawy, możesz sprawdzić programy auto.';
- return wide('Mam własny przepis',para('Co jest w przepisie?','hint')+
- row('food:fan','fan','Termoobieg','Temperatura w °C i czas','blue')+
- row('food:micro','micro','Mikrofale','Moc w watach, np. 700 W')+
- row('info:top','book','Góra i dół','Czy mój piec ma tę funkcję?')+
- row('auto','auto','Programy AUTO','Znam danie i jego wagę')+
- sub('Inne ustawienia')+choices(['lower','topfan','grill','deftime'])+
- row('info:short','time','Chcę zatrzymać ręcznie')+row('info:combo','combo','Mikrofale z pieczeniem'));
+function bakeMenu(){
+ const ids=['meat','cake','meal','fish','veg','bun','frozen'];
+ const quick=fav.map((c,i)=>[c,i,'saved']).filter(([c])=>bake(c));
+ for(let [i,c] of latestFoods.entries())if(bake(c)&&counts[c.id]?.n>=2&&favIndex(c)<0&&!c.tuned)quick.push([c,i,'recent']);
+ return h('Co pieczesz?')+(quick.length?list(quick.slice(0,2).map(args=>savedRow(...args))):'')+
+ '<div class="categories">'+ids.map(k=>bt('cat:'+k,photo(cats[k][1])+'<span>'+esc(cats[k][0])+'</span>','category '+k)).join('')+
+ bt('search',ic('search',36)+'Szukaj','category find')+'</div>';
 }
-function group(k){
- if(k==='own')return ownMenu();
- const [title,,hint]=cats[k],ids=Object.keys(foods).filter(id=>foods[id].cat===k);
- narration=title+'. '+hint+'. '+ids.slice(0,5).map(x=>foods[x].name).join('. ')+'.';
- let extra='';
- if(k==='meat'||k==='fish')extra='<div class="pair">'+bt('cat:def',ic('snow',23)+'Zamrożone','soft')+bt('cat:warm',ic('micro',23)+'Już gotowe','soft')+'</div>';
- if(k==='cake')extra=bt('cat:own',ic('book',23)+'Mam własny przepis','soft');
- 
- const filters=k==='meat'?[['Drób',0,7],['Wieprzowina',7,15],['Wołowina',15,18]]:k==='cake'?[['Pierniki',0,2],['Ciasta',1,13],['Ciastka',13,17]]:[];
- const shown=state.filter?ids.slice(state.filter[0],state.filter[1]):ids;
- if(k==='cake'&&state.filter?.[0]===13)shown.unshift('cookie');
- if(state.filter)narration=title+'. '+shown.slice(0,5).map(x=>foods[x].name).join('. ')+'.';
- const bar=filters.length?'<div class="filter">'+[['Wszystko',0,0],...filters].map(([label,a,b])=>bt('filter:'+a+','+b,label,((!b&&!state.filter)||state.filter?.[1]===b)?'sel':'')).join('')+'</div>':'';
- return '<div class="catalog">'+h(title)+para(hint,'hint')+extra+bar+choices(shown)+(related[k]?sub('Może chodzi o…')+choices(related[k]):'')+custom()+'</div>';
+const groups={
+ meat:[['Kurczak i indyk','breast thigh leg whole wing nuggets turkey'],['Wieprzowina','loin bigloin neck chop ribs tenderloin ham saus'],['Wołowina','balls loafmeat beef']],
+ cake:[['Pierniki','cookie ginger'],['Ciasta','babka sponge pie cheese muffin nuts tart cherry brown lemon banana'],['Ciastka i inne wypieki','biscuit oats cinn meringue apple crumble']],
+ veg:[['Ziemniaki i frytki','potato chips sweet'],['Pozostałe warzywa','carrot broc cauli pumpkin pumpkin2 zucchini pepper beet asparagus tomato mush aub']]
+};
+function choices(k){
+ const ids=groupIds(k);
+ let t=({warm:'Co podgrzać?',def:'Co rozmrozić?',meat:'Jakie mięso?',cake:'Co upiec?',fish:'Jaka ryba?'})[k]||cats[k][0];
+ const frequent=ids.filter(id=>!['micro','deftime'].includes(id)&&(counts[id]?.n>=2||fav.some(c=>c.id===id)));
+ const first=ids.length>6?frequent.sort((a,b)=>(counts[b]?.n||0)-(counts[a]?.n||0)).slice(0,2):[];
+ const head=first.length&&ids.length>6?sub('Często wybierane')+list(first.map(id=>entry(id))):'';
+ const sections=groups[k];
+ const remaining=items=>items.filter(id=>!first.includes(id)).map(id=>entry(id));
+ const content=sections?sections.map(([title,items])=>{
+  const rows=remaining(items.split(' '));return rows.length?sub(title)+list(rows):'';
+ }).join(''):(first.length?sub('Pozostałe'):'')+list(remaining(ids));
+ return h(t)+(k==='warm'?para('Gotowe jedzenie z lodówki.','caption'):k==='fish'?para('Świeża lub całkiem rozmrożona.','caption'):'')+
+ (ids.length>6?minor('search','search','Szukaj po nazwie','searchlink'):'')+head+content+
+ (k==='def'?minor('info:weight','help','Nie znam wagi'):'');
 }
-function bookmarks(){
- narration='Moje dania. '+(fav.length?fav.map(c=>foods[c.id].name).join('. '):'Dotknij serca przy wybranym daniu, żeby je tu zapisać.');
- return '<div class="catalog">'+h('Moje dania')+(fav.length?'<div class="rows">'+fav.map((c,i)=>quick(c,i,'saved')).join('')+'</div>':para('Dotknij serca przy wybranym daniu. Tutaj znajdziesz je następnym razem.')+cta('home','Wybierz danie'))+
- (recent().length?sub('Ostatnio wybrane dania')+'<div class="rows">'+recent().map((c,i)=>quick(c,i,'recent')).join('')+'</div>':'')+'</div>';
+function savedView(){
+ const other=latestFoods.map((c,i)=>favIndex(c)===-1?savedRow(c,i,'recent'):'').filter(Boolean);
+ return h('Moje dania')+(fav.length?sub('Zapisane')+list(fav.map((c,i)=>savedRow(c,i,'saved'))):'')+
+ (other.length?sub('Ostatnio wybrane')+list(other):'')+(!other.length&&!fav.length?para('Przy daniu otwórz „Więcej opcji i pomoc”, żeby je zapisać.'):'');
 }
-const norm=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l').replace(/[^a-z0-9 ]/g,' ').replace(/ +/g,' ').trim();
-const stems=s=>norm(s).split(' ').filter(x=>!['z','na','w','do','chce','upiec','zrobic','piec','i','pieca','jak','przygotowac','piekarnika','prosze','mam'].includes(x)).map(x=>x.length>5?x.replace(/(ami|ow|em|ie|a|u|i|y|e|o)$/,''):x);
+function autoMenu(){
+ return h('Programy AUTO')+para('Zważ jedzenie bez naczynia.','caption')+
+ list(programs.map((_,i)=>autoRow(i+1)))+minor('info:autoWeight','help','Nie znam wagi');
+}
+const norm=v=>v.toLowerCase().replaceAll('ł','l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/ +/g,' ').trim();
+const stem=t=>t.length>=5?t.replace(/(ami|ego|ow|em|ie|a|u|i|y|e|o)$/,''):t;
+const tokens=t=>norm(t).split(' ').filter(x=>x&&!['z','a','na','w','do','chce','upiec','zrobic','piec','i','pieca','jak','przygotowac','piekarnika','prosze','mam','ile','minut','stopni','dobre','mi','co','sie','jest','ustawic','zrob','dlugo'].includes(x)).map(stem);
 function searchResults(q){
- const words=stems(q),query=norm(q).replace(/ /g,'');
- const code=query.match(/^(?:auto)?p?0?([1-9]|1[0-3])$/);
+ const raw=norm(q),compact=raw.replaceAll(' ','');
+ const code=compact.match(/^(?:auto)?p?0?([1-9]|1[0-3])$/);
  if(code)return autoRow(+code[1]);
- if(['auto','program','programy','automatyczne','p','p0','programyauto'].includes(query))return programs.map((_,j)=>autoRow(j+1)).join('');
- if(/^d0?[1-3]$/.test(query))return choices([['defmeat','defveg','deftime'][Number(query.slice(-1))-1]]);
- if(['kluczyk','blokada','odblokuj','klucz','zablokowany','blok','odblokowac'].includes(query))return row('info:lock','lock','Jak odblokować?');
- if(['stop','wylacz','wylaczyc','przerwij','zatrzymaj'].includes(query))return row('info:stop','stop','Jak zatrzymać piec?','','red');
- if(['zegar','godzina','czas','0000'].includes(query))return row('info:time','time','Ustaw godzinę')+row('info:short','stop','Zatrzymam ręcznie')+custom();
- if(['nagrzac','nagrzewanie','rozgrzac','rozgrzewanie'].includes(query))return row('info:heatup','hot','Jak nagrzać?');
- if(query.startsWith('mikrofal')||query==='waty')return row('cat:warm','micro','Podgrzej potrawę')+choices(['micro'])+row('info:combo','combo','Mikrofale z pieczeniem');
- if(query.includes('goradol')||query.includes('goraidol'))return row('info:top','fan','Gdzie jest góra–dół?');
- if(query==='termoobieg')return choices(['fan','lower','topfan']);
- if(query==='pieczenie'||query==='mojprzepis')return custom();
- if(query.startsWith('rozmro'))return row('cat:def','def','Rozmroź')+choices(['defmeat','defveg','defbread','deftime']);
- if(query.startsWith('podgrz')||query.startsWith('odgrz'))return row('cat:warm','micro','Podgrzej')+choices(['dinner','soup','sauce','vegheat','micro']);
- const relevant=programs.map((title,i)=>[i,title]).filter(([i,t])=>words.length&&words.every(w=>norm('auto '+t).includes(w))).map(([i])=>autoRow(i+1)).join('');
- if(query.includes('auto')&&relevant)return relevant;
-
- if(!words.length)return sub('Na przykład')+choices(['cookie','breast','loin','neck','pie','fish','thin']);
- const ranked=Object.values(foods).map(f=>{
+ if(/^d0?[1-3]$/.test(compact))return entry(['defmeat','defveg','deftime'][+compact.slice(-1)-1],true);
+ if(!raw)return list(['cookie','breast','loin','neck','soup'].map(id=>entry(id,true)));
+ for(let [pattern,k] of [[/dym|ogien/,'smoke'],[/blok|klucz/,'lock'],[/przerw|^stop$|wylacz|zatrzym/,'stop'],[/gorai?dol/,'top'],[/nagrz|rozgrz/,'heatup'],[/kreci|obraca/,'spin'],[/tward/,'hard'],[/zegar|godzin|0000/,'time'],[/niegrzej/,'heat']]){
+  if(pattern.test(compact))return row('info:'+k,trouble[k][2],trouble[k][0]);
+ }
+ if(/^(?:czas|recznie|bez czasu|bez zegara)$/.test(raw))return row('info:short','stop','Zatrzymam ręcznie')+row('food:fan','book','Mam własny przepis');
+ if(/przycisk|znak|symbol/.test(raw))return row('keys','manual','Przyciski pieca');
+ const settings=raw.match(/^(\d{2,3}) *(stopni[a-z]*|c|w|wat[a-z]*) +(\d{1,3}) *(min[a-z]*|sek[a-z]*)$/);
+ if(settings){
+  const [,v,u,d,unit]=settings,id=u.startsWith('w')?'micro':'fan';
+  const c={...getConfig(id),t:+v,m:id==='micro'&&unit.startsWith('min')?60*d:+d};
+  if(validConfig(c)&&!(id==='fan'&&unit.startsWith('sek'))&&c.t%5===0&&c.m%(id==='fan'?1:5)===0)
+   return row('preset:'+id+','+c.t+','+c.m,id,modes[c.mode][0],brief(c)+' • sprawdź ustawienia');
+  return entry(id);
+ }
+ if(/^(moj przepis|pieczenie|wlasny przepis|mam wlasny przepis|przepis|stopni|termoobieg|\d+ *(?:stopni|c))$/.test(raw))return entry('fan');
+ const words=tokens(raw),auto=/auto|program/.test(raw);
+ if(auto){
+  const asked=words.filter(w=>!/^aut|^program/.test(w));
+  const hits=programs.map((t,i)=>asked.every(w=>norm(t).includes(w))?autoRow(i+1):'').filter(Boolean);
+  return hits.length?list(hits):row('auto','auto','Pokaż programy AUTO');
+ }
+ if(/zup|rosol|pomidorow/.test(raw)&&!/rozmro/.test(raw))return entry('soup',true);
+ if(/^(sos|obiad|gotowy obiad)$/.test(raw))return entry(raw==='sos'?'sauce':'dinner',true);
+ if(/^(mikrofal\w*|waty)$/.test(raw))return entry('micro')+row('cat:warm','soup','Podgrzej jedzenie');
+ if(/podgrz|odgrz|zagrz|mikrofal|waty/.test(raw)){
+  if(/zup|rosol|pomidorow/.test(raw))return entry('soup',true);
+  if(/gulasz|sos/.test(raw))return entry('sauce',true);
+  if(/warzyw|ziemniak/.test(raw))return entry('vegheat',true);
+  if(/obiad|kotlet|kurcz|schab|mies/.test(raw))return entry('dinner',true);
+  return list(groupIds('warm').map(id=>entry(id,true)));
+ }
+ if(/rozmro/.test(raw)){
+  if(/mies|schab|kurcz|indyk|wieprz/.test(raw))return entry('defmeat',true);
+  if(/warzyw/.test(raw))return entry('defveg',true);
+  if(/chleb|bul|pieczy/.test(raw))return entry('defbread',true);
+  return list(groupIds('def').map(id=>entry(id,true)));
+ }
+ if(/schab/.test(raw)&&!/kotlet/.test(raw)){
+  const grams=raw.match(/\d+(?: +\d+)? *(kg|g)\b/);
+  if(/poltora/.test(raw))return entry('bigloin');
+  if(grams){
+   const g=Number(grams[0].replace(/[a-z]/g,'').trim().replace(' ','.'))*(grams[1]==='kg'?1000:1);
+   if(g===1500)return entry('bigloin');
+   if(g===1000)return entry('loin');
+   return para('Brak ustawień dla tej wagi.')+row('food:fan','book','Mam własny przepis');
+  }
+ }
+ if(/pierni/.test(raw))return list((/duz|keks|ciasto/.test(raw)?['ginger','cookie']:['cookie','ginger']).map(id=>entry(id)));
+ if(/caly |w calosci|calego/.test(raw)&&/kurcz/.test(raw))return entry('whole');
+ if(/piers.*kurcz|kurcz.*piers|filet.*kurcz/.test(raw))return entry('breast');
+ if(/^(?:kurczak|kurczaka|kurcz|kurcze|kurczaki)$/.test(raw))return list(['whole','breast','thigh','leg','wing'].map(id=>entry(id)));
+ if(/fryt/.test(raw))return list((/mroz/.test(raw)?['fries','chips']:['chips','fries']).map(id=>entry(id)));
+ if(/pizz/.test(raw))return list((/mroz/.test(raw)?['pizza','thin']:['thin','pizza']).map(id=>entry(id)));
+ const terms=words.filter(x=>!/^pieczo|^kilogram|^kg$|^\d+$/.test(x));
+ const ranked=Object.values(foods).filter(f=>!['def','warm'].includes(f.cat)).map(f=>{
   const pool=[f.name,f.kw,cats[f.cat][0],f.detail].map(x=>norm(x));
-  const scores=words.map(w=>Math.max(...pool.map((s,i)=>s.includes(w)?[10,7,5,2][i]:0)));
+  const scores=terms.map(w=>Math.max(...pool.map((s,i)=>s.includes(w)?[11,7,5,2][i]:0)));
   return [f.id,scores.every(Boolean)?scores.reduce((a,b)=>a+b,0):0]
  }).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
- const troubleHit=Object.keys(trouble).filter(k=>words.every(w=>norm(trouble[k][0]).includes(w)));
- return troubleHit.map(k=>row('info:'+k,trouble[k][2],trouble[k][0])).join('')+(ranked.length?choices(ranked.map(a=>a[0])):!troubleHit.length&&!relevant?para('Spróbuj jednego słowa albo wybierz obrazek.')+'<div class="tiles">'+Object.keys(cats).slice(0,8).map(category).join('')+'</div>':'')+(relevant?sub('Programy AUTO')+relevant:'')+custom();
+ if(ranked.length)return list(ranked.map(([id])=>entry(id)));
+ return para('Spróbuj jednego słowa.')+row('bake','babka','Wybierz z obrazków')+row('food:fan','book','Mam własny przepis');
 }
-function search(){
- narration='Wpisz nazwę albo wybierz danie poniżej.';
- return '<div class="catalog">'+h('Znajdź danie')+'<label class="input">'+ic('search',27)+'<input type="search" enterkeyhint="done" id="q" aria-label="Szukaj dania" placeholder="Np. pierniki, schab" value="'+esc(state.q)+'" maxlength="60"></label><div id="results">'+searchResults(state.q||'')+'</div></div>';
-}
-function matchFav(c){return fav.findIndex(x=>['id','t','m','pre','manual','extra'].every(k=>x[k]===c[k]))}
-function summary(c){
- const f=foods[c.id],b=bake(c),key=b?c.mode:c.mode==='micro'?'micro':'def';
- return '<div class="summary"><div class="mode">'+ic(key,42)+'<strong>'+modes[c.mode][0]+'</strong>'+(b?'<span>bez mikrofal</span>':'')+'</div><div class="numbers"><div><small>'+(b?c.mode==='grill'?'Moc grilla':'Na piecu':c.mode==='micro'?'Moc':'Program')+'</small><b>'+target(c)+'</b></div><div><small>'+(weight(c)?'Waga':b?'Ustaw czas':'Minuty i sekundy')+'</small><b>'+duration(c)+'</b></div></div></div>';
-}
-const sourceLinks=f=>'<details><summary>Skąd te ustawienia?</summary>'+para('Przyciski według instrukcji Amica. Czas zależy od wielkości porcji, naczynia i początkowej temperatury.')+
- link('am','Amica • instrukcja PDF, s. 12–22')+
- (f.ref==='am'?'':link(f.ref,'Źródło dla tej potrawy'))+(f.id==='bigloin'?link('loin','Czas dla schabu'):f.id==='whole'?link('bird','Pomiar temperatury kurczaka'):'')+
- (f.safety?link('safe','FoodSafety.gov • temperatura w środku'):'')+(f.safety===70?link('gis','Sanepid • wieprzowina'):'')+
- (f.cat==='warm'?link('warm','USDA • odgrzewanie'):'')+'</details>';
-function plan(c){
- const f=foods[c.id],b=bake(c),isFav=matchFav(c)>=0;
- const tip=c.split?'':c.extra?'Pilnuj pieca. Zatrzymaj po wybranym czasie.':c.tuned?(f.cat==='frozen'?'Sprawdź zalecenia z opakowania.':f.cat==='own'?'':'Ustawienia zmienione ręcznie.'):f.note;
- const check=b?when(c):weight(c)?'Ustaw wagę jedzenia bez naczynia.':c.repeatHeat&&f.safety?'Sprawdź, czy cała porcja jest gorąca.':f.safety?'Zacznij od tego czasu. Sprawdź całą porcję.':c.mode==='def'?'Po rozmrożeniu surową żywność od razu ugotuj lub upiecz.':'Sprawdź zalecenia na opakowaniu.';
- const prevent=b?(c.subsequent?'Potrawa zostaje w środku. Bez nagrzewania.':c.pre?'Nagrzej piec z samym talerzem.':c.mode==='grill'||c.mode==='topfan'?'Naczynie do grilla, odporne na 300°C.':'Bez nagrzewania.'):'Bez metalu. Wstaw jedzenie przed startem.';
- 
- 
- const favbtn=bt('heart',ic('heart',32,isFav),'heart '+(isFav?'saved':''),'aria-label="'+(isFav?'Usuń z zapisanych':'Zapisz w ulubionych')+'" aria-pressed="'+isFav+'"');
- const title=c.split?(c.subsequent?'Dalsze pieczenie':'Pierwszy etap'):c.extra?'Dopieczenie':f.name;
- const detail=c.extra||c.split?f.name:(f.cat==='own'?'Twoje ustawienia':f.detail);
- narration=[title,detail,title===modes[c.mode][0]?'':modes[c.mode][0],(b?'Na piecu ':'')+target(c),weight(c)?'':'Ustaw '+duration(c),check,inside(f),tip,prevent].filter(Boolean).join('. ');
- return '<div class="page plan"><div class="foodhead">'+photo(f.pic)+'<div>'+h(title)+'<small>'+esc(detail)+'</small></div>'+(c.extra||c.batch||c.split||c.repeatHeat?'':favbtn)+'</div>'+summary(c)+
- '<div class="observations">'+para(check,'strong')+ (f.safety?bt('info:probe',ic('therm',25)+inside(f)+ic('help',22),'measurement'):'')+para(tip)+
- '</div><div class="brief">'+ic(b?'sun':c.mode,36)+'<div><b>'+(b?'Słoneczko nad AUTO':c.mode==='def'?'Śnieżynka':'Cztery ukośne fale')+'</b><small>'+prevent+'</small></div></div>'+
- cta('begin','Pokaż przyciski')+(c.split||b&&c.m>90?'':bt('overview',ic('manual',24)+'Przyciski w skrócie','alt'))+
- (!weight(c)&&!c.split?bt('edit',ic('manual',24)+(b?'Zmień ustawienia':c.mode==='def'?'Zmień czas':'Zmień czas lub moc'),'soft'):'')+
- (!c.tuned&&!c.extra&&!c.split?suggestAuto(f.id):'')+
- (b?bt('info:spin',ic('repeat',25)+'Talerz się kręci?','link'):'')+
- (c.tuned||c.extra||c.split||f.cat==='frozen'||f.cat==='own'?'':sourceLinks(f))+'</div>';
-}
-function selector(field,title,values,value,label=String){
- return '<label class="picker">'+esc(title)+'<select id="'+field+'">'+values.map(x=>'<option value="'+x+'" '+(x===value?'selected':'')+'>'+esc(label(x))+'</option>').join('')+'</select></label>';
+function searchPage(){
+ return h('Czego szukasz?')+'<label class="input">'+ic('search',26)+'<input type="search" enterkeyhint="done" id="q" aria-label="Szukaj" placeholder="Np. pierniki, schab" value="'+esc(state.q)+'" maxlength="70"></label><div id="results">'+searchResults(state.q||'')+'</div>';
 }
 const range=(start,end,step=1)=>Array.from({length:Math.floor((end-start)/step)+1},(_,i)=>start+i*step);
-function presets(field,list,chosen,suffix){
- return '<div class="presets">'+list.map(x=>bt('preset:'+field+','+x,x+suffix,chosen===x?'sel':'','aria-pressed="'+(x===chosen)+'"')).join('')+'</div>';
+const pick=(id,label,items,val,format=String)=>'<label class="picker">'+esc(label)+'<select id="'+id+'">'+items.map(n=>'<option value="'+n+'" '+(n===val?'selected':'')+'>'+esc(format(n))+'</option>').join('')+'</select></label>';
+const opt=(a,k,title,active)=>bt(a+':'+k,esc(title),active?'sel':'','aria-pressed="'+!!active+'"');
+function ownAlternatives(){
+ return list([row('info:top','book','W przepisie mam góra–dół'),row('food:micro','micro','Mikrofale','Moc w watach'),row('auto','auto','Programy AUTO','Znam wagę jedzenia'),
+ ...['lower','topfan','grill','deftime'].map(id=>entry(id,true)),row('info:combo','combo','Pieczenie z mikrofalami')]);
 }
-function edit(c){
- const f=foods[c.id],b=bake(c),mode=modes[c.mode],gr=c.mode==='grill',frozen=f.cat==='frozen';
- const intro=c.extra?'Dla gorącego pieca. Pilnuj czasu.':frozen?'Masz na opakowaniu czas i stopnie dla termoobiegu? Wybierz je poniżej.':c.mode==='def'?'Użyj czasu podanego dla rozmrażania.':mode[1]||'Wybierz moc oraz czas.';
- let body='';
- if(!c.extra&&c.mode!=='def')body+=selector('temp',b?gr?'Poziom grilla':'Temperatura pieca':'Moc mikrofal',[0,...(b?range(mode[2],mode[3],gr?1:5):[100,300,450,700,900])],c.t,t=>t?target({...c,t}):'Wybierz');
+function editView(c){
+ const f=foods[c.id],b=bake(c),[name,,lo,hi,max]=modes[c.mode],gr=c.mode==='grill',own=f.cat==='own',fr=f.cat==='frozen',byTime=c.mode==='def';
+ const heading=c.extra?'Ile dopiec?':c.id==='fan'?'Mam własny przepis':byTime?'Czas rozmrażania':f.name;
+ const title=c.extra?brief({...c,m:10}).split(' • ')[0]+' • piec jest gorący':fr?'Odczytaj stopnie i czas dla termoobiegu z opakowania.':own?name:byTime?'Podaj czas dla rozmrażania.':name;
+ let html=h(heading)+(own&&!c.extra?'<div class="modeChoice">'+ic(c.mode,36)+'<strong>'+esc(title)+'</strong>'+minor('modes','down','Inny tryb')+'</div>':para(title,'caption'));
+ if(!c.extra&&fr&&autoByFood[c.id])html+=row('auto:'+autoByFood[c.id],'auto','Znam wagę • użyję AUTO','Sprawdź na opakowaniu','auto');
  if(b){
-  if(!gr&&!c.extra)body+=presets('temp',[160,170,180,200],c.t,'°');
-  if(!frozen&&!c.extra)body+='<div class="seg">'+bt('timed','Z czasem',c.manual?'':'on')+bt('untimed','Zatrzymam ręcznie',c.manual?'on':'')+'</div>';
-  if(c.manual)body+=para('Piec odlicza minimum 10 minut. Możesz przerwać wcześniej kwadratem.','caution');
-  else body+=selector('mins','Ile minut?',[0,...range(1,mode[4])],c.m,x=>x?minText(x):'Wybierz');
-  if(!c.manual)body+=presets('mins',c.extra?[1,2,5,10]:[10,20,30,45,60],c.m,'');
-  if(c.mode==='fan'&&!c.extra)body+='<div class="seg">'+bt('pre','Nagrzej najpierw',c.pre?'on':'')+bt('cold','Bez nagrzewania',!c.pre?'on':'')+'</div>';
-  if(!c.manual&&c.m>0&&c.m<10)body+=para('Ustawisz 10 min. Po '+c.m+' min zatrzymaj piec kwadratem.','caution');
- }else{
-  body+='<div class="pair">'+selector('mins','Minuty',range(0,c.t===900?30:90),Math.floor(c.m/60))+selector('secs','Sekundy',range(0,Math.floor(c.m/60)>=(c.t===900?30:90)?0:55,5),c.m%60,pad)+'</div>';
- }
- narration=f.name+'. '+intro+' '+(c.t&&c.mode!=='def'?target(c)+'. ':'')+(c.m&&!c.manual?'Czas '+(b?minText(c.m):duration(c))+'. ':'')+
- (c.manual?'Piec odlicza dziesięć minut. Jeśli potrawa będzie gotowa wcześniej, zatrzymaj piec kwadratem.':c.t&&c.m?'Wybierz Pokaż ustawienia.':!c.t?gr?'Wybierz poziom grilla.':b?'Wybierz temperaturę.':'Wybierz moc.':'Wybierz czas.');
- return wide(c.extra?'Ile dopiec?':f.name,para(intro)+(frozen&&!c.extra?suggestAuto(f.id):'')+body+cta('apply','Pokaż ustawienia')+bt(b?'info:short':'info:cookware',ic('help',22)+(b?'Bez czasu lub poniżej 10 min':'Jakie naczynie?'),'link'));
-}
-function progressBar(name,value,list,i){
- return '<div class="track"><strong>'+esc(name)+'</strong><span>'+esc(value)+'</span></div>'+
- '<div class="stepcount"><span>Krok '+(i+1)+' z '+list.length+'</span><div class="progress">'+list.map((_,j)=>'<i class="'+(j<=i?'done':'')+'"></i>').join('')+'</div></div>';
-}
-function stepVisual(s){
- if(s.follow)return '<div class="doubleKey">'+h('Na piecu po kolei')+
- '<div class="twoPress"><b>1</b>'+ic(s.key,41)+'<span>Cztery ukośne fale</span></div>'+panel(s.key)+
- '<div class="twoPress"><b>2</b>'+ic(s.follow,41)+'<span>Od razu strzałki</span></div>'+panel(s.follow)+'</div>';
- const where=keys.indexOf(s.key),real=!s.displayOnly&&(where!==-1||s.key==='pm');
- const icon=['in','oven'].includes(s.key)?oven(s.key==='in'):s.key==='pm'?ic('minus',45)+ic('plus',45):ic(s.key,53);
- const large=['in','oven'].includes(s.key)?icon:'<span class="bigkey '+(real?'lit':'')+'">'+icon+'</span>';
- return para(s.lead,'lead')+'<div class="stepTitle">'+large+h(s.title)+'</div>'+
- (real?panel(s.key,s.screen||''):'');
-}
-function stepFoot(){
- return '<div class="footline">'+repeat()+problem()+'</div>'+bt('home',ic('home',24)+'Menu główne','link');
-}
-function stepPage(c,i){
- const f=foods[c.id],list=flow(c),s=list[i],alert=s.guard?'Widać W lub znak mikrofal? Nie uruchamiaj pieca.':s.notice;
- const value=s.value||(s.check&&!weight(c)?target(c):'');
- narration=[s.lead,s.follow?'Najpierw posłuchaj. Znajdź cztery ukośne fale u góry po lewej. Znajdź strzałki między zegarem a trójkątem. Dotknij fal i od razu strzałek.':s.title+'.',s.value,s.follow?'':s.body,s.hint,alert,s.end&&f.safety?'Jeżeli temperatura jest niższa, podgrzej dłużej.':''].filter(Boolean).join(' ');
- if(s.guard)narration=narration.replace('Widać W lub','Widać moc w watach lub');
- const guide=s.hint?'<div class="match">'+ic(c.mode,53)+'<div><small>Na wyświetlaczu pieca</small><b>'+s.hint+'</b></div></div>':'';
- return '<div class="page guide">'+progressBar(f.name,target(c)+' · '+duration(c),list,i)+stepVisual(s)+
- (value?'<div class="value">'+(s.check?ic(c.mode,42):'')+esc(value)+'</div>':'')+
- para(s.body)+guide+(s.guard?'<div class="caution microwaveGuard">'+ic('mwDisplay',40)+'<span>'+esc(alert)+'</span></div>':para(alert,'caution'))+
- (s.therm?bt('info:probe',ic('help',23)+'Gdzie zmierzyć?','link'):'')+
- '<div class="actions">'+cta(s.moreTime?'nextPart':s.end?'finish':'next',s.go,s.end?'check':'arrow')+
- (s.other?bt(s.link,ic(s.end?'plus':'help',25)+esc(s.other),'alt'):'')+'</div>'+stepFoot()+'</div>';
-}
-function mismatch(c){
- narration='Jaki znak widzisz na piecu? Dotknij go tutaj. Gdy widzisz znak mikrofal lub moc w watach, przerwij kwadratem.';
- return wide('Co widać na piecu?',para('Dotknij podobnego znaku.')+
- row('wrong','mwDisplay','Znak mikrofal lub W','Także obok wiatraczka','red')+
- Object.keys(modes).slice(0,4).map(id=>row(c.mode===id?'next':'cycle',id,modes[id][0],id===c.mode?'Takiego szukamy':modes[id][1],id===c.mode?'blue':'')).join('')+
- row('wrong','help','Inny znak lub brak znaku'));
-}
-function keyPad(k){
- const i=keys.indexOf(k), title=k?keynames[i]:'Co robi przycisk?';
- narration=k?title+'. '+keyinfo[i]:'Wybierz na telefonie znak z lewej lub prawej strony pieca.';
- return wide(title,(k?panel(k)+para(keyinfo[i])+ (['sun','micro','auto','def','hot','combo','stop','time'].includes(k)?row(({sun:'cat:own',micro:'cat:warm',auto:'auto',def:'cat:def',hot:'info:heatup',combo:'info:combo',stop:'info:lock',time:'info:time'})[k],k,'Pokaż więcej'):''):para('Dotknij tutaj przycisku, który widzisz na piecu.'))+
- [0,6].map((n,j)=>sub(j?'Prawa strona':'Lewa strona')+'<div class="keygrid">'+keys.slice(n,n+6).map((id,i)=>bt('key:'+id,ic(id,42)+'<small>'+['Mikrofale','Pieczenie','Łączony','Rozmroź','Auto','Nagrzej','Zegar','Ustaw','Start','Minus','Plus','Stop'][n+i]+'</small>',id===k?'chosen':'')).join('')+'</div>').join(''));
-}
-const autoPics=['veg','boiled','jacket','leg','babka','pie','quiche','soup','meal','sauce','pizza','fries','lasagne'];
-const autoByFood={breast:4,thigh:4,leg:4,wing:4,fish:4,carp:4,broc:1,cauli:1,soup:8,dinner:9,sauce:10,pizza:11,fries:12,lasagne:13,pie:6};
-function programData(n){
- const micro=[1,2,8,9,10].includes(n);
- const pre=[3,5,6,7,11,12,13].includes(n);
- return {n,micro,pre,flip:n===3||n===4,code:'P'+pad(n),title:programs[n-1],pic:autoPics[n-1]};
-}
-function autoRow(n){
- const a=programData(n);
- return bt('auto:'+(n-1),photo(a.pic)+'<span>'+a.title+'</span><b>'+a.code+'</b>'+ic('next',20),'program');
-}
-function suggestAuto(id){
- const n=autoByFood[id];
- return n?row('auto:'+(n-1),'auto','AUTO P'+pad(n),n===4?'Znam wagę kawałków • z mikrofalami':n===1?'Świeże warzywa • tylko mikrofale':'Znam wagę potrawy','blue'):'';
-}
-function auto(i){
- if(i===undefined){
-  narration='Programy auto. Zważ jedzenie bez naczynia. Wybierz danie lub numer z pieca.';
-  return wide('Programy AUTO',para('Wybierz danie lub numer z pieca.','hint')+
-   '<div class="autolist">'+programs.map((_,j)=>autoRow(j+1)).join('')+'</div>'+row('info:autoWeight','dish','Nie znam wagi'));
- }
- const a=programData(i+1);
- const hint=a.micro?'Tylko mikrofale.':a.n===4?'Tryb łączony z mikrofalami.':'Najpierw nagrzewanie.';
- const dish=a.micro?'Naczynie do mikrofal. Bez metalu.':'Naczynie do piekarnika i mikrofal. Bez metalu.';
- const note=a.n===3?'Jeśli ziemniaki są w skórce, nakłuj ją przed pieczeniem.':a.n===4?'Tylko kawałki. Całego kurczaka wybierz w dziale Mięso.':a.n===5?'Małe pierniczki mają osobne ustawienia.':a.n>=11?'Sprawdź, czy opakowanie dopuszcza ten tryb.':'';
- narration=a.code+'. '+a.title+'. Zważ jedzenie bez naczynia. '+hint+' '+dish+' '+note;
- return wide(a.title,'<div class="autohero">'+photo(a.pic)+'<div><b>AUTO '+a.code+'</b><small>'+hint+'</small></div></div>'+
- para('Zważ jedzenie bez naczynia.','strong')+para(dish,'caution')+para(note)+
- cta('astart','Znam wagę • pokaż przyciski')+
- bt('info:autoWeight','Nie znam wagi','alt')+
- (a.n===4?row('food:whole','whole','Piekę całego kurczaka','1,5 kg, bez nadzienia'):a.n===5?row('food:cookie','cookie','Piekę pierniczki'):'')+
- '<details><summary>Instrukcja Amica</summary>'+link('am','Programy AUTO • s. 18–19')+link('am2','Drugie wydanie • s. 26–27')+'</details>');
-}
-function autoSteps(a){
- const s=[];
- const add=(title,key,body,go,more={})=>s.push({title,key,body,go,...more});
- const drink=a.n===8||a.n===10;
- if(a.pre)add('Zostaw sam talerz','oven','Talerz obrotowy zostaje na rolkach. Zamknij drzwi.','Piec zamknięty',{notice:'Jedzenie zostaje na blacie do sygnału.'});
- else add('Wstaw potrawę','in',(drink?'Najpierw zamieszaj. ':'')+'Ustaw naczynie na środku talerza. Zamknij drzwi.','Wstawione',{notice:'Bez metalu i szczelnej pokrywki.'});
- add('Dotknij AUTO na piecu','auto','Na piecu po lewej, na dole pod słoneczkiem.','Widzę literę P',{other:'Nie widzę P',link:'afail'});
- add('Wybierz '+a.code,'pm','Użyj plusa lub minusa.','Widzę '+a.code,{screen:a.code,other:'Inny numer',link:'afail'});
- add('Dotknij strzałek','set','Między zegarem a trójkątem. Czy widzisz wagę w gramach?','Widzę wagę',{other:'Nie widzę wagi',link:'aclock'});
- add('Ustaw wagę','pm','Plusem lub minusem ustaw wagę jedzenia bez naczynia.','Waga się zgadza',{screen:'g',notice:'Jeśli brakuje tej wagi, nie zaczynaj.',other:'Nie ma tej wagi',link:'afail'});
- add('Sprawdź przed startem','auto','Czy wybrano '+a.code+' i właściwą wagę?',a.pre?'Tak, jedzenie na blacie':'Tak, jedzenie w środku',{notice:a.pre?'Zamknięty piec. W środku tylko talerz na rolkach.':'Piec zamknięty. Bez metalu.',other:'Nie zgadza się',link:'afail',displayOnly:true});
- if(a.pre){
-  add('Dotknij trójkąta','start','Zaczekaj na sygnał i migający znak nagrzewania. Czas na razie stoi.','Był sygnał i znak miga',{other:'Brak nagrzewania',link:'afail'});
-  add('Wstaw jedzenie','in','W rękawicach ustaw naczynie na środku talerza. Zamknij drzwi.','Czas maleje',{notice:'Bez metalu. Uważaj na gorący talerz.',other:'Czas stoi',link:'aresume'});
- }else add('Dotknij trójkąta','start','U góry po prawej. Zostań przy piecu.','Czas maleje',{other:'Nie rusza',link:'afail'});
- if(a.flip)add('Obróć potrawę po sygnale','mit','Otwórz drzwi. Użyj rękawic. Obróć '+(a.n===3?'ziemniaki':'kawałki')+'. Zamknij drzwi.','Potrawa obrócona',{notice:'Kolejny etap rusza sam.'});
- if(drink)add('Zamieszaj w połowie','mit','Otwórz drzwi. Ostrożnie zamieszaj i wyjmij łyżkę.','Potrawa zamieszana',{notice:'Zamknij drzwi. Sprawdź odliczanie.',other:'Czas stoi',link:'aresume'});
- add('Poczekaj na koniec','time','Gdy odliczanie się skończy, sprawdź, czy grzanie ustało.','Grzanie ustało',{displayOnly:true});
- const how=({4:'Sprawdź termometrem w środku. Kurczak co najmniej 74°C. Ryba co najmniej 63°C.',7:'Sprawdź środek termometrem. Masa jajeczna co najmniej 71°C.',8:'Odczekaj chwilę. Ostrożnie zamieszaj przed wyjęciem. Uwaga na parę. Zupę odgrzej w całej porcji do co najmniej 74°C.',9:'Sprawdź termometrem kilka miejsc. Obiad musi mieć co najmniej 74°C.',10:'Odczekaj chwilę. Ostrożnie zamieszaj przed wyjęciem. Sprawdź termometrem kilka miejsc. Co najmniej 74°C.',13:'Sprawdź środek termometrem. Co najmniej 74°C. Sprawdź też opakowanie.'})[a.n];
- add('Sprawdź potrawę','mit',how||([1,2,3].includes(a.n)?'Wyjmij w rękawicach. Sprawdź widelcem, czy warzywa są miękkie.':a.n>=11?'Wyjmij w rękawicach. Sprawdź, czy potrawa jest dopieczona zgodnie z opisem na opakowaniu.':'Wyjmij w rękawicach. Sprawdź, czy ciasto jest dopieczone.'),'Wróć do menu',{notice:how?'Nie podawaj niedogrzanej potrawy.':'',end:true,other:'Potrzeba więcej czasu',link:'afurther'});
- return s;
-}
-function autoGuide(i,j,page){
- const a=programData(i+1),list=autoSteps(a);
- let s=list[j];
- if(page==='aclock')s={title:'Dotknij zegara',key:'time',body:'Po prawej, tuż przy wyświetlaczu. Czy teraz widać gramy?',go:'Widzę wagę',other:'Nadal nie ma wagi',link:'afail'};
- if(page==='aresume')s={title:'Sprawdź program',key:'info',body:'Drzwi zamknięte? Czy nadal widać program '+a.code+' i czas do końca?',notice:'Potrawa w środku. Bez metalu ani łyżki.',go:'Tak, zgadza się',other:'Nie lub nie wiem',link:'afail'};
- if(page==='arestart')s={title:'Dotknij trójkąta raz',key:'start',body:'Sprawdź, czy czas na piecu maleje.',go:'Czas maleje',other:'Nadal stoi',link:'afail'};
- if(page==='afail')s={title:'Wstrzymaj ustawianie',key:'stop',body:'Dotknij krótko kwadratu na piecu. Sprawdź, czy grzanie ustało.',notice:'Nie zgaduj wagi. Nie wciskaj trójkąta.',go:'Wybierz inne ustawienia',other:'Sprawdź blokadę',link:'info:lock'};
- if(page==='afurther')s={title:'Sprawdź potrawę',key:'mit',body:'Zakończ poprzedni program. Nie powtarzaj całego cyklu AUTO.',go:[8,9,10].includes(a.n)?'Podgrzej krótko':a.micro?'Znam moc i czas':'Znam stopnie i czas',other:'Wróć do menu',link:'home'};
- narration=[s.title+'.',s.body,s.notice].filter(Boolean).join(' ');
- return '<div class="page guide">'+progressBar(a.title,a.code,list,j)+stepVisual(s)+para(s.body)+para(s.notice,'caution')+
- cta(s.end?'home':page==='aresume'?'arestart':page==='afail'?'cat:own':page==='afurther'?([8,9,10].includes(a.n)?'cat:warm':a.micro?'food:micro':'food:fan'):'anext',s.go)+
- (s.other?bt(s.link,ic('help',24)+s.other,'alt'):'')+stepFoot()+'</div>';
-}
-function overview(c){
- const b=bake(c),f=foods[c.id],D=duration(c),T=target(c),lines=[];
- function line(icon,txt,icon2=''){lines.push([icon,txt,icon2])}
- if(b){
-  line('sun','Słoneczko nad AUTO. Plusem lub minusem wybierz znak obok.',c.mode);
-  line('set','Strzałki. Plusem lub minusem ustaw '+T+'.');
-  line('time','Zegar. Plusem lub minusem ustaw '+D+'.');
-  if(c.pre){
-   line('hot','Bez jedzenia. Kółko obok AUTO, potem trójkąt.','start');
-   line('mit','Po 3 sygnałach wstaw danie. Zamknij. Sprawdź odliczanie.');
-  }else line('start',c.subsequent?'Zostaw potrawę w środku. Zamknij drzwi. Dotknij trójkąta.':'Wstaw danie. Zamknij. Dotknij trójkąta.');
-  line('timer',(!c.extra&&!c.tuned&&f.tip?f.tip+' ':'')+when(c)+' Wcześniej możesz przerwać kwadratem.');
- }else{
-  line('dish','Wstaw jedzenie. Naczynie do mikrofal bez metalu. Zamknij.');
-  if(c.mode==='def')line('def','Śnieżynka, potem − lub + do '+T+'.');
-  else line('micro','Dotknij czterech ukośnych fal.');
-  if(weight(c))line('set','Strzałki, potem − lub + do wagi jedzenia w gramach.');
-  else{
-   if(c.mode==='micro')line('set','Od razu strzałki. Plusem lub minusem ustaw '+T+'.');
-   line('time','Zegar. Plusem lub minusem ustaw '+D+'.');
+  if(!c.extra){
+   const values=gr?[1,2,3]:[160,170,180,200];
+   html+=sub(gr?'Poziom grilla':'Ile stopni?')+'<div class="options">'+values.map(x=>opt('temp',x,gr?x:x+'°',c.t===x)).join('')+'</div>';
+   if(!gr)html+=pick('temp',c.t?'Temperatura':'Inna temperatura',[0,...range(lo,hi,5)],c.t,t=>t?t+'°C':'Wybierz');
   }
-  line('start','Sprawdź program i drzwi. Dotknij trójkąta.'+(['soup','sauce'].includes(c.id)?' W połowie otwórz drzwi, zamieszaj i wyjmij łyżkę.':''));
-  line('mit',flow(c).slice(-1)[0].body);
+  html+=sub('Ile minut?');
+  const times=c.extra?[1,2,5,10]:[10,20,30,45,60];
+  html+='<div class="options">'+times.map(x=>opt('mins',x,x,c.m===x&&!c.manual)).join('')+'</div>'+
+   pick('mins',c.m&&!c.manual?'Czas':'Inny czas',[0,...range(1,max)],c.manual?0:c.m,m=>m?m+' min':'Wybierz');
+  if(!c.extra&&!fr)html+=bt('manual',ic(c.manual?'check':'timer',25)+'Zatrzymam ręcznie','toggle '+(c.manual?'sel':''),'aria-pressed="'+!!c.manual+'"');
+  if(c.manual||c.m&&c.m<10)html+=para(c.manual?'Ustawisz 10 min. Możesz przerwać wcześniej kwadratem.':'Ustawisz 10 min i przerwiesz po '+c.m+' min.','note');
+ }else{
+  if(!byTime)html+=sub('Ile watów?')+'<div class="options">'+[100,300,450,700,900].map(x=>opt('temp',x,x,c.t===x)).join('')+'</div>';
+  const maxm=c.t===900?30:90;
+  html+=sub('Jak długo?')+'<div class="options">'+[30,60,90,120].map(x=>opt('secs',x,clock(x),x===c.m)).join('')+'</div>'+
+  '<div class="pair">'+pick('mins','Minuty',range(0,maxm),Math.floor(c.m/60))+pick('secs','Sekundy',range(0,c.m>=maxm*60?0:55,5),c.m%60,pad)+'</div>';
  }
- const warn=b?'Przed startem sprawdź znak. Waty lub znak mikrofal? Przerwij kwadratem.':'Tylko z jedzeniem. Bez metalu.';
- narration=[f.name+'.',warn,...lines.map(x=>x[1]+(x[0]==='sun'?' '+modes[c.mode][1]:'')),inside(f)].join(' ');
- return wide(f.name,para(warn,'caution')+'<ol class="steps">'+lines.map(([k,t,k2])=>'<li>'+(keys.includes(k)?'<details><summary>'+ic(k,34)+'<span>'+t+'</span>'+(k2?ic(k2,40):'')+'</summary>'+panel(k,k==='sun'?c.mode:'')+(k2==='start'?panel(k2):'')+'</details>':ic(k,34)+'<span>'+t+'</span>')+'</li>').join('')+'</ol>'+para(inside(f),'strong')+cta('begin','Po jednym przycisku')+problem());
+ if(c.mode==='fan'&&!c.extra)html+=bt('pre',ic(c.pre?'check':'hot',26)+(c.pre?'Najpierw nagrzeję piec':'Bez nagrzewania'),'toggle '+(c.pre?'checked':''),'aria-pressed="'+!!c.pre+'"');
+ html+='<div role="alert" id="warning"></div>'+goBtn('apply','Pokaż przyciski');
+
+ return html;
 }
-function help(){
- narration='Pomoc. Jak zatrzymać piec, co zrobić kiedy talerz się kręci, twarde mięso, blokada lub brak grzania.';
- const urgent=['lock','spin','heat','hard','smoke','stop'];
- return wide('W czym pomóc?', '<div class="urgent">'+urgent.map(k=>bt('info:'+k,ic(trouble[k][2],32)+({lock:'Blokada',spin:'Talerz się kręci',heat:'Nie grzeje',hard:'Twarde mięso',smoke:'Dym lub ogień',stop:'Jak przerwać?'})[k],['stop','smoke'].includes(k)?'red':'')).join('')+'</div>'+
- row('keys','sun','Przyciski pieca','','blue')+row('auto','auto','Programy AUTO')+
- Object.keys(trouble).filter(k=>!urgent.includes(k)).map(k=>row('info:'+k,trouble[k][2],trouble[k][0],'',['stop','smoke'].includes(k)?'red':'')).join('')+row('about','info','Model i źródła'));
+function stageString(s){
+ if(s.icon==='micro')return 'Znajdź cztery fale u góry po lewej i strzałki obok zegara. Dotknij fal i od razu strzałek. '+s.actions[2].text;
+ return s.actions.map(x=>x.text).join(' ');
 }
-function info(k){
+const guideIcon=k=>k==='in'?ic('dish',34):ic(k,37);
+function stepRow(s,i){
+ const extra=s.icon==='hot'||s.icon==='micro';
+ const ico='<span class="key '+(extra?'dual':'')+'">'+guideIcon(s.icon)+(extra?ic(s.icon==='hot'?'start':'set',30):'')+'</span>';
+ return '<li id="line-'+i+'">'+bt('focus:'+i,'<span class="num">'+(i+1)+'</span>'+ico+'<span class="copy">'+esc(s.title)+'<small>'+esc(s.sub)+'</small></span>'+ic('zoom',20),'step','aria-label="'+esc((i+1)+'. '+s.title+'. '+s.sub+' Powiększ krok')+'"')+'</li>';
+}
+function readPlan(s){
+ const {c,n}=state;
+ const source=c&&foods[c.id],favourite=c&&favIndex(c)>=0;
+ speech=[{txt:[titleOf(state),s.detail,s.mode].filter(Boolean).join('. ')+'. '+s.caution+' '+s.before},
+  ...s.steps.map((item,i)=>({txt:'Krok '+(i+1)+'. '+stageString(item),i})),
+  {txt:s.finish+' '+s.safety}];
+ let controls='';
+ if(c?.remaining)controls+=goBtn('another','Grzanie ustało • dalej');
+ if(n)controls+=minor('noGrams','help','Nie widzę wagi');
+ if(c&&bake(c)&&c.m>90)controls+=minor('divide','time','Nie mogę ustawić tylu minut');
+ if(s.resume)controls+=minor('resume','time','Czas stoi?');
+ const addMore=c&&!c.remaining&&!weight(c)?minor('extra','plus',bake(c)?'Dopiecz dłużej':c.mode==='micro'?'Podgrzej dłużej':'Rozmrażaj dłużej'):'';
+ const batch=c&&bake(c)&&!c.manual&&!c.extra&&!c.split&&['cake','bun'].includes(source.cat)?minor('batch','repeat','Kolejna porcja • piec gorący'):'';
+ const canEdit=c&&!c.split&&!weight(c);
+ const alt=c&&!c.tuned&&!c.split&&!c.extra&&autoByFood[c.id];
+ const condition=n===4?row('food:whole','whole','Piekę całego kurczaka'):n===5?row('food:cookie','cookie','Piekę pierniczki'):'';
+ const moreBody=condition+s.more.map(t=>para(t)).join('')+(s.safety?minor('info:probe','therm','Jak zmierzyć temperaturę?'):'')+
+  addMore+batch+(canEdit?minor('edit','manual','Zmień ustawienia'):'')+
+  (alt?row('auto:'+alt,'auto','Program '+programData(alt).code,'Gdy znasz wagę potrawy'):'')+
+  (n?minor('info:autoWeight','dish','Nie znam wagi'):'')+
+  (c&&bake(c)?minor('info:spin','repeat','Talerz się kręci'):'')+
+  minor('info:cookware','dish','Jakie naczynie?')+minor('keys','manual','Przyciski pieca')+
+  (c&&validConfig(c)?minor('heart','heart',favourite?'Usuń z moich dań':'Zapisz w moich daniach',favourite?'hearted':''):'')+
+  minor('help','help','Pomoc')+link('am','Instrukcja Amica')+
+  (source?.ref&&source.ref!=='am'&&!c.tuned?link(source.ref,'Wskazówki dla potrawy'):'')+
+  (s.safety?link('safe','Temperatura w środku'):'')+(source?.safety===70?link('gis','Zalecenia Sanepidu'):'');
+ const modeLine='<div class="readout"><div class="modeIcon">'+ic(s.symbol,46)+'</div><div><span>'+esc(s.mode)+'</span><strong>'+esc(s.setting)+'</strong></div></div>';
+ return '<section class="guide"><div class="headline">'+h(titleOf(state))+readBtn()+'</div>'+para(s.detail,'portion')+modeLine+
+ '<div class="before">'+para(s.caution,'care')+para(s.before)+'</div>'+
+ '<div class="stepsLabel"><b>Na piecu po kolei</b><span>'+ic('zoom',20)+' Powiększ krok</span></div>'+
+ '<ol>'+s.steps.map(stepRow).join('')+'</ol>'+
+ '<section class="finish">'+ic(s.safety?'therm':'timer',31)+'<div>'+para(s.finish)+para(s.safety,'safe')+'</div></section>'+
+ controls+fold('Więcej opcji i pomoc',moreBody)+'</section>';
+}
+function focusView(s,i){
+ const item=s.steps[i];
+ const cards=item.actions.map(a=>{
+  const isKey=keys.includes(a.key)||a.key==='pm';
+  return '<section class="detailAction">'+(isKey?panel(a.key,a.display||''):a.key==='waitHeat'?panel('','hot'):'')+
+   (loc[a.key]?para(loc[a.key],'spot'):'')+para(a.text,'instruction')+'</section>';
+ }).join('');
+ const last=i===s.steps.length-1;
+ speech=[{txt:i===0?s.mode+'. '+s.caution+' '+s.before:''},{txt:stageString(item)},{txt:last?s.finish+' '+s.safety:''}].filter(x=>x.txt);
+ return '<div class="focus"><div class="headline"><b>Krok '+(i+1)+' z '+s.steps.length+'</b>'+readBtn()+'</div>'+h(item.title)+
+ (i===0?para(s.caution+' '+s.before,'note'):'')+cards+
+ (last?para(s.finish+' '+s.safety,'note'):'')+
+ (state.n&&item.icon==='set'?minor('noGrams','help','Nie widzę wagi'):'')+
+ (state.c&&state.c.m>90&&bake(state.c)&&item.icon==='time'?minor('divide','time','Nie mogę ustawić tylu minut'):'')+
+ (s.resume&&last?minor('resume','time','Czas stoi'):'')+
+ '<div class="stepNav">'+(i?minor('prev','back','Poprzedni'):'')+(last?goBtn('dismiss','Cała lista'):goBtn('next','Dalej'))+'</div></div>';
+}
+function rescue(page){
+ const {c,n}=state;
+ const sheetNow=activeFeed();
+ let title='',text='',k='',end='';
+ if(page==='noGrams'){
+  title='Nie widać gramów?';k='time';
+  text='Po wybraniu '+programData(n).code+' spróbuj zegara. Gdy pojawi się waga, ustaw ją plusem lub minusem.';
+  end=goBtn('back','Wróć do instrukcji')+minor('info:autoWeight','help','Nie mam właściwej wagi');
+ }else if(page==='resume'){
+  title='Czas stoi';k='start';
+  text='W trakcie nagrzewania zaczekaj na sygnał. Po włożeniu potrawy zamknij drzwi.';
+  if(!n&&c&&!bake(c)||n&&programData(n).micro)text='Wyjmij łyżkę. Jedzenie zostaje w środku. Zamknij drzwi.';
+  text+=' Jeśli nadal widać właściwy program i pozostały czas, a czas stoi, dotknij trójkąta raz.';
+  end=goBtn('back','Wróć do instrukcji');
+ }else if(page==='divide'){
+  const part=splitTime(c);
+  title='Podziel czas pieczenia';
+  text='Ustaw najpierw '+part.m+' min. Po tym czasie wróć do telefonu. Zostanie jeszcze '+part.remaining+' min.';
+  end=goBtn('split','Pokaż pierwszy etap');
+ }
+ const alert=page==='noGrams'?'Brak właściwej wagi? Przerwij kwadratem.':page==='resume'?'Widzisz samą godzinę lub inny tryb? Nie uruchamiaj pieca.':'';
+ speech=[{txt:title+'. '+text+' '+alert}];
+ return '<div class="headline">'+h(title)+readBtn()+'</div>'+para(text)+(k?panel(k):'')+para(alert,'care')+end;
+}
+function helpMenu(){
+ const cards=['stop','lock','spin','heat','hard','smoke'];
+ const more=Object.entries(trouble).filter(([id])=>!cards.includes(id)).map(([id,t])=>row('info:'+id,t[2],t[0]));
+ return h('W czym pomóc?')+row('keys','manual','Przyciski pieca')+
+ list(cards.map(k=>row('info:'+k,trouble[k][2],trouble[k][0],'',['stop','smoke'].includes(k)?'danger':'')))+
+ fold('Inne pytania',list(more))+minor('about','info','O aplikacji i aktualizacje');
+}
+function helpItem(k){
  const [title,one,icon,two,dest,label]=trouble[k];
- narration=[title,one,two].join(' ');
- let extra='';
- if(k==='symbols'||k==='spin')extra='<div class="keygrid">'+['fan','lower','topfan','grill','micro','combo'].map(x=>bt(x==='combo'?'info:combo':x==='micro'?'info:empty':'food:'+x,ic(x,37)+'<small>'+({fan:'Pieczenie',lower:'Dół',topfan:'Grill i nawiew',grill:'Grill',micro:'Mikrofale',combo:'Łączony'})[x]+'</small>',x==='fan'?'chosen':'')).join('')+'</div>';
- if(k==='install')extra=para(ready?'Aplikacja zapisana do użycia offline.':'Nie potwierdzono jeszcze zapisu offline. Otwórz z internetem i odczekaj chwilę.','strong');
- return wide(title,(keys.includes(icon)&&!['combo','short','weight','heatup','time','empty'].includes(k)?panel(icon):'<div class="bigkey">'+ic(icon,55)+'</div>')+para(one,'strong')+para(two)+extra+
- (dest?cta(dest,label):'')+ (k==='stop'?row('info:smoke','alert','Dym lub ogień','','red'):'')+repeat());
+ speech=[{txt:title+'. '+one},{txt:two}];
+ const destAct=dest==='cat:own'?'food:fan':dest;
+ return '<div class="headline">'+h(title)+readBtn()+'</div>'+
+  (keys.includes(icon)&&!['time','heatup','empty','combo','weight','short'].includes(k)?panel(icon):'<div class="helpIcon">'+ic(icon,55)+'</div>')+
+  para(one,'lead')+para(two)+(k==='stop'?row('info:smoke','alert','Dym lub ogień','','danger'):'')+
+  (dest?goBtn(destAct,label):'')+(k==='stop'&&['guide','focus'].includes(trail[trail.length-1]?.p)?minor('back','back','Wróć do instrukcji'):'');
+}
+function keyView(k){
+ const i=keys.indexOf(k);
+ const names=['Mikrofale','Pieczenie','Łączony','Rozmroź','AUTO','Nagrzej','Zegar','Ustaw','Start','Minus','Plus','Stop'];
+ const draw=j=>'<div class="keygrid">'+keys.slice(j,j+6).map((id,pos)=>bt('key:'+id,ic(id,42)+esc(names[j+pos]),id===k?'sel':'')).join('')+'</div>';
+ const to={sun:'food:fan',micro:'cat:warm',def:'cat:def',auto:'auto',combo:'info:combo',hot:'info:heatup',time:'info:time',stop:'info:lock'};
+ const title=i<0?'Który przycisk?':keynames[i];
+ speech=[{txt:title+'. '+(i<0?'Wybierz znak z lewej lub prawej strony pieca.':keyinfo[i])}];
+ return '<div class="headline">'+h(title)+readBtn()+'</div>'+(i<0?'':panel(k)+para(keyinfo[i],'lead')+(to[k]?minor(to[k],k,k==='stop'?'Blokada':'Pokaż więcej'):''))+
+ sub('Po lewej')+draw(0)+sub('Po prawej')+draw(6);
 }
 function about(){
- narration='Mój piekarnik. Pomoc do białego piekarnika Amica. Telefon nie steruje piecem.';
- return wide('Mój piekarnik',para('Amica AMMB44E2GCW X-TYPE / TKI 44 CXW','strong')+panel('','12:00')+para('Kod 1103167 · 44 l · mikrofale do 900 W')+link('pan','Karta produktu Amica')+
- para('Poradnik do obsługi panelu. Telefon nie łączy się z piecem i nie wyłącza grzania.')+
- row('info:install','home','Ikona i działanie offline')+row('update','repeat','Sprawdź aktualizację')+
- sub('Dobór ustawień')+para('Czasy są orientacyjne. Sprawdź wielkość porcji. Dla produktów gotowych użyj czasu i temperatury z opakowania dla termoobiegu.')+
- para('Tabela Amica wymienia małą kratkę przy niektórych ciastach. Instrukcja zastrzega stojak z zestawu do grilla. Nie zakładamy, że to ten sam element.')+
- para('Dla mięs, ryb i wypieków spoza tabeli użyto wskazówek dla piekarników z nawiewem. Szczegóły przy daniu. Pierwszą kontrolę czasem proponujemy wcześniej.')+
- link('am','Amica • polska instrukcja')+link('am2','Amica • inne wydanie')+link('safe','FoodSafety.gov • termometr')+link('gis','Sanepid • mięso')+link('deff','USDA • rozmrażanie')+link('warm','USDA • podgrzewanie')+
- para('Zdjęcia są ilustracjami. Symbole panelu są powiększone. Ulubione i ostatnie wybory pozostają na tym urządzeniu.')+linkLocal());
+ return h('Mój piekarnik')+para('Amica AMMB44E2GCW X-TYPE • 1103167')+panel('')+
+ para('Poradnik pokazuje, co nacisnąć. Telefon nie włącza ani nie wyłącza grzania.')+
+ para('Czasy są orientacyjne. Sprawdź wielkość porcji. Przy mrożonkach stosuj wskazówki z opakowania.')+
+ para(ready?'Aplikacja zapisana do użycia bez internetu.':'Otwórz z internetem, aby zapisać aplikację na telefonie.','note')+
+ minor('update','repeat','Sprawdź aktualizację')+minor('info:sound','sound','Nie słyszę głosu')+
+ fold('Model i źródła',para('Wersja 4. Ostatnie wybory i zapisane dania są na tym urządzeniu.')+
+ link('pan','Karta produktu Amica')+link('am','Instrukcja Amica')+link('am2','Drugie wydanie instrukcji')+
+ link('safe','Temperatury w środku potraw')+link('warm','Odgrzewanie')+link('deff','Rozmrażanie')+link('gis','Sanepid')+
+ '<a href="OFL.txt">Licencja kroju pisma</a>');
 }
-function linkLocal(){return '<a href="OFL.txt">Licencja kroju pisma</a>'}
-function special(page,c){
- let body='',title='',desc='',key='',act='back',label='Wróć do kroku';
- if(page==='divide'){
-  title='Podziel czas pieczenia';const portion=splitTime(c);
-  desc='Najpierw '+portion.m+' min. Po sygnale wróć do telefonu. Zostanie jeszcze '+portion.remaining+' min.';
-  label='Pokaż pierwszy czas';act='splitTime';body=bt('wrong','Nie mogę ustawić','alt');
- }else if(page==='wrong'){
-  title='Zatrzymaj piec';key='stop';desc='Dotknij krótko kwadratu pod kluczykiem. Sprawdź, czy grzanie ustało. Gdy piec jest w spoczynku, ustaw od nowa.';act='reset';label='Ustaw od początku';
-  body=row('info:lock','lock','Świeci kluczyk')+row('info:heat','help','Piec nie grzeje');
- }else if(page==='adjust'){
-  title='Ustaw 180°C';key='set';desc='Dotknij strzałek. Plusem lub minusem ustaw 180°C.';act='next';label='Jest 180°C';body=bt('wrong','Nie mogę ustawić','alt');
- }else if(page==='resume'){
-  title='Wciąż ten sam program?';desc=bake(c)?'Widać samą godzinę albo waty? Nie uruchamiaj. Czy widać właściwy tryb i czas pieczenia, a drzwi są zamknięte?':'Łyżka wyjęta? Sprawdź, czy piec pokazuje pozostały czas i nadal jest ten sam program. Zamknij drzwi.';key='';act='continueBake';label='Tak, tryb i czas się zgadzają';body=bt('wrong','Nie lub nie wiem','alt');
- }else if(page==='continueBake'){
-  title='Dotknij trójkąta raz';key='start';desc=bake(c)?'Tylko z potrawą w środku. Sprawdź, czy czas na piecu maleje.':'Potrawa w środku, bez łyżki. Zaczekaj do końca odliczania.';act='next';label=bake(c)?'Czas maleje':'Grzanie ustało';body=bt('wrong','Nadal stoi','alt');
- }else if(page==='cycle'){
-  title='Zmień znak';key='pm';desc='Dotykaj plusa albo minusa po jednym razie. '+modes[c.mode][1]+' Widać znak mikrofal lub waty? Przerwij kwadratem.';label='Mam ten znak';act='next';
-  body=bt('wrong','Nie udaje się','alt');
- }else if(page==='finish'){
-  title='Na koniec';key='';desc='Sprawdź na piecu, czy grzanie ustało.';act='home';label='Wróć do menu';
-  if(bake(c)&&!c.extra&&!c.manual&&!c.split&&['cake','bun'].includes(foods[c.id].cat))body=row('batch',foods[c.id].pic,'Upiecz kolejną porcję',foods[c.id].name+' • jeśli piec jest nadal gorący');
+// Voice is opt-in. Chunking at each setting lets the reader follow the visible highlight.
+function readState(on){
+ const btn=$('.read');
+ if(btn){btn.innerHTML=ic(on?'pause':'sound',26)+(on?'Wycisz':'Czytaj');btn.setAttribute('aria-label',on?'Przerwij czytanie':'Czytaj na głos')}
+}
+function clearVoice(){
+ document.querySelectorAll('.speaking').forEach(el=>el.classList.remove('speaking'));
+ if(utter){utter=null;window.speechSynthesis?.cancel()}
+ readState(false);
+}
+function speak(){
+ if(utter){clearVoice();return}
+ const synth=window.speechSynthesis;
+ if(!synth||!window.SpeechSynthesisUtterance){msg('Brak odczytu. Włącz polski głos w telefonie.');return}
+ const pl=(synth.getVoices?.()||[]).filter(v=>/^pl/i.test(v.lang));
+ const queue=speech.slice();
+ function play(){
+  document.querySelectorAll('.speaking').forEach(el=>el.classList.remove('speaking'));
+  if(!queue.length){utter=null;readState(false);return}
+  const {txt,i}=queue.shift();
+  const u=utter=new window.SpeechSynthesisUtterance(spoken(txt.replaceAll('waty (W)','moc w watach').replaceAll(' · ','. ')));
+  if(pl.length)u.voice=pl.find(v=>v.localService)||pl[0];
+  u.lang='pl-PL';u.rate=.84;
+  if(i!=null||state.p==='guide'){
+   const el=$(i!=null?'#line-'+i:queue.length?'.before':'.finish');
+   if(el){el.classList.add('speaking');const pos=el.getBoundingClientRect();
+    if(pos.bottom>window.innerHeight-76||pos.top<92)el.scrollIntoView({block:'center'})}
+  }
+  u.onend=()=>{if(utter===u)play()};
+  u.onerror=()=>{if(utter===u){clearVoice();msg('Sprawdź polski głos w ustawieniach telefonu.')}};
+  synth.speak(u);
  }
- narration=title+'. '+desc;
- return wide(title,(key?panel(key,page==='cycle'?c.mode:''):'')+para(desc)+cta(act,label)+body+(page!=='finish'?stepFoot():''));
+ readState(true);play();
 }
-let wake;
-function releaseScreen(){if(wake){wake.release().catch(()=>{});wake=null}}
-async function keepScreen(){
- if(wake||!navigator.wakeLock||document.hidden||!['guide','aguide'].includes(state.p))return;
- try{const lock=await navigator.wakeLock.request('screen');wake=lock;lock.addEventListener('release',()=>{if(wake===lock)wake=null});if(!['guide','aguide'].includes(state.p))releaseScreen()}catch{}
+function render(){
+ switch(state.p){
+ case 'home':return home();
+ case 'bake':return bakeMenu();
+ case 'cat':return choices(state.k);
+ case 'search':return searchPage();
+ case 'saved':return savedView();
+ case 'auto':return autoMenu();
+ case 'edit':return editView(state.c);
+ case 'modes':return h('Co jest w przepisie?')+row('food:fan','fan','Termoobieg','Stopnie i czas')+ownAlternatives();
+ case 'guide':return readPlan(activeFeed());
+ case 'focus':return focusView(activeFeed(),state.i);
+ case 'resume':case 'noGrams':case 'divide':return rescue(state.p);
+ case 'keys':return keyView(state.k);
+ case 'info':return helpItem(state.k);
+ case 'about':return about();
+ case 'help':return helpMenu();
+ default:return home();
+ }
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepScreen()});
+const instruction=()=>['guide','focus','resume','noGrams','divide'].includes(state.p);
+function releaseWake(){if(wake){wake.release().catch(()=>{});wake=null}}
+async function keepAwake(){
+ if(wake||!navigator.wakeLock||document.hidden||!instruction())return;
+ try{const req=await navigator.wakeLock.request('screen');
+  if(wake||!instruction()){req.release().catch(()=>{});return}
+  wake=req;req.addEventListener('release',()=>{if(wake===req)wake=null});
+ }catch{}
+}
 function show(keep=false){
- const {p,k,c,i}=state;
- utter=null;window.speechSynthesis?.cancel();
- const views={home,cat:()=>group(k),fav:bookmarks,search,plan:()=>plan(c),edit:()=>edit(c),guide:()=>stepPage(c,i),overview:()=>overview(c),match:()=>mismatch(c),keys:()=>keyPad(k),auto:()=>auto(i),aguide:()=>autoGuide(i,state.j,p),aclock:()=>autoGuide(i,state.j,p),aresume:()=>autoGuide(i,state.j,p),arestart:()=>autoGuide(i,state.j,p),afail:()=>autoGuide(i,state.j,p),afurther:()=>autoGuide(i,state.j,p),help,info:()=>info(k),about};
- let body=owns(views,p)?views[p]():special(p,c);
- let guide=['aguide','aclock','aresume','arestart','afail','afurther','guide','resume','cycle','match','divide','wrong','adjust','continueBake','finish'].includes(p);
- app.innerHTML=appHeader()+'<main class="'+(guide?'guided':'')+'">'+body+'</main>'+(guide?'':bottom());
- if(!keep){window.scrollTo(0,0);if(p==='search'&&!state.q)$('#q').focus();else document.querySelector('h1')?.focus({preventScroll:true})}
- if(voice&&!keep&&p!=='search')speak();
- if(p==='guide'||p==='aguide')keepScreen();else releaseScreen();
+ clearVoice();speech=[];$('#status').textContent='';
+ const screen=render();
+ app.innerHTML=topBar()+'<main class="view-'+state.p+'">'+screen+'</main>'+
+ (instruction()?'<footer>'+problem()+'</footer>':'');
+ if(!keep){
+  $('h1')?.focus({preventScroll:true});
+  window.scrollTo(0,state.scroll||0);
+ }
+ if(instruction())keepAwake();else releaseWake();
 }
-function go(s){
+const marker=()=>({piec4:true,depth:trail.length});
+function go(next){
  state.scroll=window.scrollY||0;
- stack.push(state);history.pushState({guide6:true},'');state=s;show();
+ state.open=Array.from(document.querySelectorAll('details')).map(x=>x.open);
+ trail.push(state);state=next;history.pushState(marker(),'');show();
 }
-function replace(s){state=s;show()}
-function start(){
- state={p:'home'};stack=[];history.replaceState({guide6:true},'');show();
+function restore(){
+ const old=trail.pop();
+ if(!old){start();return}
+ state=old;show();
+ document.querySelectorAll('details').forEach((el,i)=>{if(state.open?.[i])el.open=true});
+ window.scrollTo(0,state.scroll||0);
 }
-function remember(c){
- if(c.extra||c.batch||c.split||c.repeatHeat)return;
- latestFoods=[{...c},...recent().filter(x=>x.id!==c.id)].slice(0,5);save('recent6',latestFoods);
+function start(){state={p:'home'};trail=[];history.replaceState(marker(),'');show()}
+function guide(c){
+ remember(c);go({p:'guide',c:{...c}});
 }
-function updateEdit(){
+function chosen(id){
+ const c=getConfig(id);
+ if(validConfig(c))guide(c);else go({p:'edit',c});
+}
+function capture(){
  const c=state.c;
  if($('#temp'))c.t=+$('#temp').value;
- if($('#mins'))c.m=bake(c)?+$('#mins').value:+$('#mins').value*60 + (+$('#secs').value);
- if(!bake(c)&&c.m>(c.t===900?1800:5400)){c.m=c.t===900?1800:5400;msg('Maksymalny czas to '+(c.m/60)+' minut.')}
+ if($('#mins')&&!c.manual)c.m=bake(c)?+$('#mins').value:+$('#mins').value*60+(+$('#secs').value);
+}
+function limitTime(c){
+ if(bake(c))return false;
+ const max=c.t===900?1800:5400;
+ if(c.m<=max)return false;
+ c.m=max;return true;
+}
+function editChange(a,k){
+ const c=state.c;
+ capture();
+ if(a==='manual'){c.manual=!c.manual;if(c.manual){c.beforeManual=c.m;c.m=10}else{c.m=c.beforeManual||0;delete c.beforeManual}}
+ if(a==='pre')c.pre=!c.pre;
+ if(a==='mins'){c.manual=false;c.m=Number(k)}
+ if(a==='secs')c.m=Number(k);
+ if(a==='temp')c.t=Number(k);
+ const clamped=limitTime(c);
+ show(true);
+ if(clamped)msg('Maksymalny czas to '+(c.m/60)+' minut.');
+}
+function apply(){
+ const c=state.c;capture();if(c.manual)c.m=10;
+ if(!c.t||!c.m||limitTime(c)||!validConfig({...c,extra:false,batch:false,repeatHeat:false})){
+  const issue=!c.t?(c.mode==='grill'?'Wybierz poziom grilla.':bake(c)?'Wybierz temperaturę.':'Wybierz moc w watach.'):'Wybierz czas.';
+  $('#warning').textContent=issue;
+  const el=$(!c.t?(c.mode==='micro'||c.mode==='grill'?'.options button':'#temp'):'#mins');
+  el?.focus();return;
+ }
+ const orig=getConfig(c.id);
+ guide({...c,tuned:!!(c.extra||c.repeatHeat||c.manual||c.t!==orig.t||c.m!==orig.m||c.pre!==orig.pre)});
 }
 function dispatch(action){
  const [a,k]=action.split(':'),{c,p,i}=state;
  switch(a){
- case 'back':if(stack.length)history.back();else start();break;
- case 'home':start();break;
- case 'voice':
-  voice=!voice;save('piec4.voice',voice);
-  if(voice)speak();else{utter=null;window.speechSynthesis?.cancel()}
-  $('.voice').outerHTML=voiceButton();break;
- case 'repeat':speak();break;
- case 'update':{
-  if(!navigator.serviceWorker||navigator.onLine===false){msg('Połącz telefon z internetem.');break}
-  navigator.serviceWorker.getRegistration().then(async r=>{
-   if(!r)throw Error();
-   await r.update();
-   if(r.installing||r.waiting)msg('Pobieranie zmian. Otwórz aplikację po zakończeniu.');
-   else location.reload();
-  }).catch(()=>msg('Nie udało się sprawdzić. Spróbuj przy połączeniu z internetem.'));
+ case 'home':if(trail.length&&history.go)history.go(-trail.length);else start();break;
+ case 'back':case 'dismiss':if(trail.length)history.back();else start();break;
+ case 'speak':speak();break;
+ case 'search':go({p:a,q:''});$('#q')?.focus();break;
+ case 'cat':case 'info':case 'about':case 'bake':case 'modes':case 'keys':case 'help':go({p:a,k});break;
+ case 'auto':if(!k)go({p:'auto'});else go({p:'guide',n:Number(k)});break;
+ case 'food':chosen(k);break;
+ case 'preset':{
+  const [id,t,m]=k.split(',');
+  const preset={...getConfig(id),t:+t,m:+m};
+  if(validConfig(preset))go({p:'edit',c:preset});
   break;
  }
- case 'cat':case 'info':case 'help':case 'about':case 'fav':case 'search':case 'keys':
-  go({p:a,k});break;
- case 'filter':{const pair=k.split(',').map(Number);state.filter=pair[1]?pair:null;show(true);if(voice)speak();break}
- case 'key':(p==='keys'&&state.k?replace:go)({p:'keys',k});break;
- case 'auto':go({p:a,i:k===undefined?undefined:Number(k)});break;
- case 'astart':go({p:'aguide',i,j:0});break;
- case 'anext':if(state.j+1<autoSteps(programData(i+1)).length)go({p:'aguide',i,j:state.j+1});break;
- case 'aresume':case 'arestart':case 'afail':case 'afurther':case 'aclock':go({...state,p:a});break;
- case 'preset':{
-  const [field,val]=k.split(',');
-  updateEdit();
-  if(field==='temp')c.t=Number(val);else c.m=Number(val);
-  show(true);if(voice)speak();break;
- }
- case 'food':{
-  const fresh=getConfig(k);
-  go({p:!fresh.t||(!weight(fresh)&&!fresh.m)?'edit':'plan',c:fresh});break;
- }
- case 'saved':case 'recent':{
-  const old=a==='saved'?fav[+k]:recent()[+k];if(old)go({p:'plan',c:{...old}});break;
- }
+ case 'key':if(state.k){state.k=k;state.scroll=0;show()}else go({p:'keys',k});break;
+ case 'saved':if(k===undefined){go({p:a});break}if(fav[k])guide(fav[k]);break;
+ case 'recent':if(latestFoods[k])guide(latestFoods[k]);break;
  case 'heart':{
-  const j=matchFav(c);
-  if(j>=0)fav.splice(j,1);else fav.unshift({...c});
-  const kept=save('fav6',fav);show(true);msg(kept?(j>=0?'Usunięto z „Moje dania”':'Dodano do „Moje dania”'):'Zmiana tylko do zamknięcia aplikacji.');break;
+  const idx=favIndex(c);if(idx<0)fav.unshift({...c});else fav.splice(idx,1);
+  const kept=save('fav6',fav);
+  const el=$('[data-do="heart"]');
+  if(el)el.outerHTML=minor('heart','heart',idx<0?'Usuń z moich dań':'Zapisz w moich daniach',idx<0?'hearted':'');
+  msg(kept?idx<0?'Zapisano w „Moje dania”':'Usunięto z „Moje dania”':'Zmiana tylko do zamknięcia aplikacji.');
+  break;
+ }
+ case 'resume':case 'noGrams':case 'divide':go({...state,p:a,scroll:0});break;
+ case 'focus':go({...state,p:'focus',i:Number(k),scroll:0});break;
+ case 'prev':case 'next':{
+  const j=i+(a==='next'?1:-1);
+  if(p==='focus'&&j>=0&&j<activeFeed().steps.length){state.i=j;state.scroll=0;show()}break;
+ }
+ case 'split':guide(splitTime(c));break;
+ case 'another':guide(followingPart(c));break;
+ case 'batch':guide({...c,batch:true,pre:false});break;
+ case 'extra':{
+  let next=bake(c)?{...c,subsequent:false,split:false,remaining:0,m:c.id==='beef'&&!c.extra?30:foods[c.id].cat==='meat'?5:2,manual:false,extra:true,pre:false}:{...c,m:30,repeatHeat:true};
+  go({p:'edit',c:next});break;
  }
  case 'edit':go({p:'edit',c:{...c}});break;
- case 'pre':case 'cold':case 'untimed':case 'timed':
-  updateEdit();
-  if(['timed','untimed'].includes(a))c.manual=a==='untimed';else c.pre=a==='pre';
-  show(true);if(voice)speak();break;
- case 'apply':
-  updateEdit();
-  if(c.manual)c.m=10;
-  if(!c.t||!c.m||!bake(c)&&c.m>(c.t===900?1800:5400)){
-   const warning=!c.t?c.mode==='grill'?'Wybierz poziom grilla.':bake(c)?'Wybierz temperaturę.':'Wybierz moc mikrofal.':'Wybierz czas.';
-   msg(warning);narration=warning;if(voice)speak();
-   $(!c.t?'#temp':'#mins')?.focus?.();return;
-  }
-  const proto=getConfig(c.id);
-  const changed=c.t!==proto.t||c.m!==proto.m||c.manual||!!c.extra||c.pre!==proto.pre;
-  go({p:'plan',c:{...c,tuned:changed}});break;
- case 'begin':remember(c);go({p:'guide',c,i:0});break;
- case 'overview':remember(c);go({p:a,c,i});break;
- case 'match':case 'adjust':case 'cycle':case 'wrong':case 'resume':case 'continueBake':case 'finish':go({p:a,c,i});break;
- case 'next':
-  if(i+1<flow(c).length)go({p:'guide',c,i:i+1});break;
- case 'divide':go({p:'divide',c,i});break;
- case 'splitTime':go({p:'guide',c:splitTime(c),i});break;
- case 'nextPart':go({p:'plan',c:followingPart(c)});break;
- case 'reset':go({p:'plan',c});break;
- case 'extend':
-  if(bake(c))go({p:'edit',c:{...c,subsequent:false,split:false,remaining:0,m:c.id==='beef'&&!c.extra?30:foods[c.id].cat==='meat'?5:2,manual:false,extra:true,pre:false}});
-  else if(weight(c))go({p:'edit',c:getConfig('deftime')});
-  else go({p:'edit',c:{...c,m:30,tuned:true,repeatHeat:true}});break;
- case 'batch':go({p:'plan',c:{...c,pre:false,batch:true}});break;
+ case 'temp':case 'mins':case 'secs':case 'manual':case 'pre':editChange(a,k);break;
+ case 'apply':apply();break;
+ case 'update':checkUpdate(true);break;
  }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('button[data-do]');if(el)dispatch(el.dataset.do)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){state.q=e.target.value;$('#results').innerHTML=searchResults(state.q)}});
-document.addEventListener('change',e=>{if(state.p==='edit'&&e.target.tagName==='SELECT'){
- const id=e.target.id;updateEdit();show(true);$('#'+id)?.focus?.({preventScroll:true});
- if(voice)speak();
-}});
-// Remove the one-time refresh marker once the current page is in control.
-if(location.search==='?aktualizacja=3')history.replaceState(null,'',location.pathname);
-if('scrollRestoration' in history)history.scrollRestoration='manual';
-window.addEventListener('popstate',()=>{
- if(stack.length){const prior=stack.pop();replace(prior);if(prior.scroll)window.scrollTo(0,prior.scroll)}
- else start()
+document.addEventListener('change',e=>{
+ if(state.p!=='edit'||e.target.tagName!=='SELECT')return;
+ const id=e.target.id;
+ if(id==='mins')state.c.manual=false;
+ editChange('select');$('#'+id)?.focus({preventScroll:true});
 });
-window.addEventListener('pagehide',()=>{utter=null;window.speechSynthesis?.cancel()});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+window.addEventListener('popstate',e=>{
+ if(e?.state?.piec4&&e.state.depth===0)start();
+ else restore();
+ refreshHome();
+});
+window.addEventListener('pagehide',()=>{clearVoice();releaseWake()});
+let updateReady=false,checking=false,lastCheck=0;
+async function checkUpdate(manual=false){
+ if(manual&&updateReady){location.reload();return}
+ if(!navigator.serviceWorker||navigator.onLine===false){if(manual)msg('Połącz telefon z internetem.');return}
+ if(checking||!manual&&Date.now()-lastCheck<900000)return;
+ checking=true;lastCheck=Date.now();
+ try{
+  const r=await navigator.serviceWorker.getRegistration();
+  if(!r)throw Error();
+  await r.update();
+  if(manual)msg(r.installing||r.waiting?'Pobieranie zmian. Otwórz ponownie po chwili.':'Sprawdzono wersję.');
+ }catch{if(manual)msg('Nie udało się sprawdzić. Spróbuj przy połączeniu z internetem.')}
+ finally{checking=false}
+}
+function refreshHome(){
+ if(updateReady&&state.p==='home'&&!document.hidden)location.reload();
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){keepAwake();refreshHome();checkUpdate()}
+});
 if('serviceWorker' in navigator&&location.protocol==='https:'){
  const sw=navigator.serviceWorker,previous=sw.controller;
  sw.addEventListener('controllerchange',()=>{
-   if(!previous)return;
-   if(state.p==='home'&&!document.hidden)location.reload();
-   else ready=false;
+  if(!previous)return;
+  updateReady=true;refreshHome();
  });
  sw.register('./sw.js',{updateViaCache:'none'}).then(()=>sw.ready).then(reg=>{
-   ready=!!reg.active;
-   if(state.p==='info'&&state.k==='install')show(true);
+  ready=!!reg.active;
+  if(state.p==='about')show(true);
  }).catch(()=>{ready=false});
-
 }
 start();

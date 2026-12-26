@@ -3,6 +3,7 @@ const bake=c=>!['micro','def'].includes(c.mode);
 const weight=c=>c.mode==='def'&&c.t<3;
 const minText=n=>n+' min';
 const clock=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+const shortTime=n=>[n>=60?Math.floor(n/60)+' min':'',n%60?n%60+' s':''].filter(Boolean).join(' ');
 const duration=c=>weight(c)?(c.t===1?'200–1000 g':'100–500 g'):bake(c)?minText(Math.max(10,c.m)):clock(c.m);
 const target=c=>c.mode==='def'?'D0'+c.t:c.mode==='micro'?c.t+' W':c.mode==='grill'?'Poziom '+c.t:c.t+'°C';
 const getConfig=id=>{
@@ -22,81 +23,133 @@ function early(c){
  const f=foods[c.id];
  return c.manual?0:c.extra?c.m:c.m===f.m&&c.t===f.t?f.first:c.m;
 }
-function when(c){
- if(c.remaining)return 'To część pieczenia. Potem jeszcze '+c.remaining+' min.';
- if(c.manual)return 'Po 10 min piec sam się zatrzyma. Wcześniej zatrzymasz go kwadratem.';
- const e=early(c),left=Math.max(c.m,10)-e,remain=(left===2||left===3||left===4?'zostaną ':'zostanie ')+left+' min.';
- if(c.m<10)return 'Po '+e+' min zatrzymaj piec kwadratem. Na zegarze '+remain;
- if(left>0)return 'Sprawdź po '+e+' min. Na zegarze '+remain;
- return 'Sprawdź po '+e+' min.';
+const autoPics=['veg','boiled','jacket','leg','babka','pie','quiche','soup','meal','sauce','pizza','fries','lasagne'];
+const autoByFood={breast:4,thigh:4,leg:4,wing:4,fish:4,carp:4,broc:1,cauli:1,soup:8,dinner:9,sauce:10,pizza:11,fries:12,lasagne:13,pie:6};
+function programData(n){
+ const micro=[1,2,8,9,10].includes(n);
+ const pre=[3,5,6,7,11,12,13].includes(n);
+ return {n,micro,pre,flip:n===3||n===4,code:'P'+pad(n),title:programs[n-1],pic:autoPics[n-1]};
 }
-function inside(f){
- return f.safety?'W środku potrawy co najmniej '+f.safety+'°C.':'';
-}
-function finishText(f,c){
- if(f.safety){
-  if(c.extra&&f.id==='beef')return 'Sprawdź temperaturę i miękkość mięsa. Uważaj na gorącą parę.';
-  const check=f.id==='beef'?'Ostrożnie zdejmij pokrywkę. Zmierz temperaturę w kilku miejscach. ':
-   f.cat==='meat'||f.cat==='fish'?'Zmierz w najgrubszym miejscu. Omiń kość. ':'Zmierz w kilku miejscach. ';
-  return check+(f.taste||'');
+// A single sequence powers the card, magnified diagrams and Polish speech.
+// Each action names a physical control. Group the presses by the setting being made.
+const loc={
+ sun:'Po lewej stronie, u góry na środku.', micro:'Lewy górny róg. Cztery ukośne fale.',
+ def:'Lewy dolny róg. Śnieżynka nad kroplą.', auto:'Po lewej, u dołu na środku.',
+ hot:'Po lewej od wyświetlacza, na dole.',set:'Jeden przycisk między zegarem a trójkątem.',
+ pm:'Po prawej stronie, na dole.', time:'Po prawej od wyświetlacza, u góry.',
+ start:'Trójkąt w prawym górnym rogu.',stop:'Kwadrat pod kluczykiem, po prawej na dole.'
+};
+const press=(key,text,display='')=>({key,text,display});
+const lineStep=(icon,title,sub,actions)=>({icon,title,sub,actions});
+const choose=(t,display=t)=>press('pm','Plusem lub minusem ustaw '+t+'.',display);
+const enterTime=(v,display='')=>lineStep('time','Zegar • '+v,'Zmień plusem lub minusem.',[
+ press('time','Dotknij zegara.'),choose(v,display)]);
+const startKey=()=>press('start','Zamknij drzwi. Dotknij trójkąta.');
+const ovenReady='W rękawicach ustaw naczynie na środku talerza. Zamknij drzwi.';
+const readout='Jeśli czas maleje, nic nie naciskaj.';
+const liquidAfter='Po grzaniu odczekaj chwilę. Ostrożnie zamieszaj przed wyjęciem.';
+function bakeSheet(c,f){
+ const isGrill=c.mode==='grill',grilling=isGrill||c.mode==='topfan',T=target(c),D=duration(c);
+ const note=(!c.extra&&!c.subsequent?f.note:'')||'';
+ const prep=note.split('Zwykle')[0].replace('Obracanie talerza jest normalne.','').replace('Wstaw do zimnego pieca.','').trim();
+ const before=c.pre?'Zostaw tylko talerz na rolkach. Zamknij drzwi.':
+ c.subsequent?'Grzanie ustało? Zostaw potrawę w środku.':
+ c.id==='neck'&&!c.extra?'Wstaw do zimnego pieca. Zamknij drzwi.':
+ 'Wstaw potrawę. Zamknij drzwi.';
+ const warning=grilling?'Naczynie do grilla, odporne na 300°C.':'';
+ const steps=[
+  lineStep('sun','Dotknij słoneczka','Wybierz plusem lub minusem '+({fan:'wiatraczek w kółku.',lower:'wiatraczek z kreską na dole.',topfan:'wiatraczek z kreską u góry.',grill:'kreskę u góry bez wiatraczka.'})[c.mode],[
+   press('sun','Dotknij słoneczka nad AUTO, bez fal.'),
+   press('pm',modes[c.mode][1]+' Jeśli znak jest inny, zmień plusem lub minusem.',c.mode)
+  ]),
+  lineStep('set',c.t===180?'Sprawdź 180°C':'Strzałki • '+T,(c.t===180?'Gdy jest inaczej, użyj strzałek i + lub −.':'Zmień plusem lub minusem.'),[
+   ...(c.t===180?[press('set','Jest 180°C? Pomiń ten krok. Jeśli nie, dotknij strzałek i ustaw 180°C plusem lub minusem.',T)]:
+    [press('set','Dotknij strzałek.'),choose(T,isGrill?String(c.t):T)])
+  ]),
+  enterTime(D)
+ ];
+ if(Math.max(10,c.m)===10)steps[2].sub='Jeśli trzeba, zmień + lub −.';
+ if(early(c)<c.m&&!c.manual&&!c.split)steps[2].sub='Zmień + lub −. Sprawdź po '+early(c)+' min.';
+ if(c.m<10)steps[2].sub='Przerwij po '+c.m+' min kwadratem.';
+ if(c.m<=10)steps[2].actions[1].text='Jeśli trzeba, ustaw 10 minut plusem lub minusem.';
+ if(!c.manual&&early(c)<Math.max(10,c.m)&&!c.remaining)steps[2].actions[1].text+=c.m<10?' Przerwij po '+c.m+' min kwadratem.':' Sprawdź po '+early(c)+' min.';
+ if(c.pre)steps.push(lineStep('hot','Nagrzej piec','Kółko z falami obok AUTO, potem trójkąt.',[
+  press('hot','Dotknij kółka z falami obok AUTO. Jedzenie zostaje na blacie.','hot'),
+  press('start','Dotknij trójkąta. Czekaj na trzy sygnały.')
+ ]));
+ else steps.push(lineStep('start','Dotknij trójkąta','Potrawa w środku, drzwi zamknięte.',[startKey()]));
+ const after=c.pre?[lineStep('in','Po 3 sygnałach wstaw jedzenie','Zamknij drzwi. Sprawdź odliczanie.',[press('in','Po trzech sygnałach otwórz drzwi. '+ovenReady+' '+readout)])]:[];
+ const left=Math.max(c.m,10)-early(c);
+ let finish=c.remaining?'Po sygnale przejdź do kolejnego etapu.':
+  c.manual?'Pilnuj potrawy. Po 10 min piec sam się zatrzyma.':
+  c.m<10?'Po '+c.m+' min przerwij kwadratem. Nie czekaj do zera.':
+  'Sprawdź po '+early(c)+' min.'+(c.id==='cookie'?' Złote brzegi? Zatrzymaj piec.':'');
+ if(c.remaining)finish+=' Do ustawienia jeszcze '+c.remaining+' min.';
+ if(left>0&&!c.manual&&!c.remaining&&c.m<10)finish+=' Na zegarze '+left+' min.';
+ let safety=f.safety?'Zmierz w środku. Minimum '+f.safety+'°C.':'';
+ if(c.remaining)safety='';
+ if(!c.remaining&&f.id==='beef')safety+=' Sprawdź też miękkość.';
+ if(f.cat==='frozen'&&!c.remaining)safety=(['fchick','lasagne'].includes(c.id)?'W środku co najmniej 74°C. ':'')+'Sprawdź dopieczenie według opakowania.';
+ if(f.id==='cookie'&&after[0]&&!c.extra&&!c.tuned){
+  after[0].sub='Zamknij drzwi. Talerz może się kręcić.';
+  after[0].actions[0].text+=' Talerz może się kręcić.';
  }
- return f.taste||(f.cat==='veg'?'Sprawdź widelcem, czy środek jest miękki.':f.cat==='cake'?'Wbij patyczek w środek. Surowe ciasto na patyczku? Dopiecz.':'Sprawdź dopieczenie przed podaniem.');
+ const essential=['cheese','loin','bigloin','neck','beef','golabki','apple','chop','potato','sweet','turkey','ribs'].includes(f.id);
+ const tip=!c.tuned&&!c.extra&&!c.split?f.tip:'';
+ return {mode:modes[c.mode][0]+' bez mikrofal',symbol:c.mode,setting:T+' · '+D,detail:c.extra?'Dopieczenie w gorącym piecu':f.cat==='own'?'':f.detail,
+  before:[warning,essential?prep:'',before].filter(Boolean).join(' '),steps:steps.concat(after),finish:[tip,finish].filter(Boolean).join(' '),safety,
+  caution:(c.m<10?'Przerwij po '+c.m+' min kwadratem. ':c.manual?'Pilnuj czasu. Po 10 min piec się zatrzyma. ':'')+'Widzisz waty (W)? Przerwij kwadratem.',resume:c.pre,
+  more:[!essential?prep:'',!c.tuned&&!c.extra&&f.note?.includes('Zwykle')?'Zwykle'+f.note.split('Zwykle')[1]:'',!c.extra&&!c.tuned?f.taste:'',f.id==='cookie'?'Talerz obraca się także przy pieczeniu.':'','Użyj naczynia do pieczenia. Musi się swobodnie obracać. Wyjmij w rękawicach.'].filter(Boolean)};
 }
-function flow(c){
- const f=foods[c.id], a=[], T=target(c), D=duration(c), m=c.mode;
- const step=(title,key,body,go,more={})=>a.push({title,key,body,go,...more});
- const right='U góry po prawej.';
- if(bake(c)){
-  const foodFirst=!!c.subsequent||(!c.pre&&c.id==='neck'&&!c.extra);
-  const slot=c.pre?'Zostaw sam talerz na rolkach. Zamknij piec.':c.subsequent?'Grzanie ustało? Zostaw potrawę w piecu. Zamknij drzwi.':foodFirst?'Wstaw przykryte naczynie do zimnego pieca. Zamknij drzwi.':'Sprawdź, czy poprzednie grzanie się skończyło.';
-  step('Dotknij słoneczka','sun','Na piecu tuż nad AUTO. Wybierz samo słoneczko, bez fal.','Dotknięte na piecu',{lead:slot});
-  step('Znajdź ten znak','pm','Znak się zgadza? Nic nie naciskaj. Inny? Użyj plusa lub minusa.','Widzę ten znak',{screen:m,hint:modes[m][1],other:'Inny znak',link:'match',guard:true});
-  if(!(c.t===180&&m!=='grill')){
-   step('Dotknij strzałek','set','To jeden przycisk między zegarem a trójkątem.','Dalej',{screen:m});
-   step('Ustaw '+T,'pm','Użyj minusa lub plusa.','Jest '+T,{screen:m==='grill'?String(c.t):T,other:'Brak tej wartości',link:'wrong'});
-  }else{
-   step('Czy widać 180°C?',m,'Spójrz na wyświetlacz pieca.','Tak, jest 180°C',{screen:T,other:'Inna temperatura',link:'adjust'});
-  }
-  step('Dotknij zegara','time',right+' Tuż obok wyświetlacza.','Dalej',{screen:m});
-  step('Ustaw '+D,'pm',Math.max(10,c.m)===10?'Gdy widać 10 minut, zostaw tak. W razie potrzeby użyj plusa lub minusa.':'Użyj plusa lub minusa.','Czas ustawiony',{notice:c.manual||c.remaining||early(c)<Math.max(10,c.m)?when(c):'',value:'',other:c.m>90?'Nie da się ustawić tyle minut':'Nie mogę ustawić czasu',link:c.m>90?'divide':'wrong'});
-  step('Sprawdź ustawienia',m,modes[m][1]+' Ustawiono '+T+' i '+D+'?','Tak, wszystko się zgadza',{check:true,other:'Widzę coś innego',link:'wrong',guard:true});
-  if(c.pre){
-   step('Włącz nagrzewanie','hot','Dotknij kółka z pionowymi falami na prawo od AUTO. Jedzenie zostaje na blacie.','Widzę znak nagrzewania',{other:'Nie widzę znaku',link:'wrong',screen:'hot'});
-   step('Dotknij trójkąta','start',right+' Poczekaj na trzy sygnały. Nie otwieraj wcześniej.','Były 3 sygnały',{notice:'Tylko nagrzewanie. Bez mikrofal.',other:'Nie ma sygnału',link:'info:heat'});
-  }
-  if(!foodFirst){
-   step(c.pre?'Teraz wstaw potrawę':'Wstaw potrawę','in','W rękawicach postaw naczynie żaroodporne na środku talerza. Zamknij drzwi.','Wstawione',{notice:'Naczynie musi swobodnie się obracać.'});
-  }
-  if(c.pre){
-   step('Czy czas maleje?','timer','Spójrz na piec. Jeśli odlicza czas pieczenia, nic już nie naciskaj.','Tak, odlicza',{other:'Czas stoi',link:'resume',value:''});
-  }else{
-   step('Dotknij trójkąta','start','Zamknięte drzwi i potrawa w środku? '+right+' Uruchom tylko przy wybranym trybie.','Czas maleje',{check:true,guard:true,other:'Coś się nie zgadza',link:'wrong'});
-  }
-  if(c.remaining){
-   step('Poczekaj na koniec etapu','timer','Gdy odliczanie się skończy, sprawdź, czy grzanie ustało.','Grzanie ustało',{notice:when(c)});
-   step('Następny etap','timer','Zostaw potrawę w piecu. Dalej ten sam tryb i temperatura.', 'Pokaż dalsze ustawienia',{moreTime:true,value:'Pozostało '+c.remaining+' min'});
-   return a;
-  }
-  step(c.manual?'Pilnuj potrawy':'Kiedy sprawdzić?','timer',(!c.extra&&!c.tuned&&f.tip?f.tip+' ':'')+when(c)+(c.id==='cookie'?' Złote brzegi? Zatrzymaj piec.':''),'Grzanie ustało',{notice:c.m<10?'Nie czekaj do zera.':'Możesz przerwać wcześniej kwadratem na piecu.',value:''});
-  step(f.safety?'Użyj termometru':'Sprawdź potrawę',f.safety?'therm':'mit','Wyjmij w rękawicach. '+finishText(f,c),f.safety?'Jest co najmniej '+f.safety+'°C':'Potrawa gotowa',{value:inside(f),other:'Dopiecz dłużej',link:'extend',end:true,therm:!!f.safety});
+function waveSheet(c,f){
+ const T=target(c),D=duration(c),mw=c.mode==='micro',byWeight=weight(c);
+ const liquid=['soup','sauce'].includes(c.id);
+ const steps=[];
+ if(mw){
+  steps.push(lineStep('micro','Fale, od razu strzałki','Ustaw '+T+' plusem lub minusem.',[
+   press('micro','Najpierw znajdź fale i strzałki. Dotknij fal.'),
+   press('set','Od razu dotknij strzałek.'),choose(T)
+  ]));
  }else{
-  const soup=c.id==='soup'||c.id==='sauce',mw=m==='micro',byWeight=weight(c);
-  step('Wstaw jedzenie','in',(soup?'Zamieszaj. ':c.id==='micro'?'Płyny zamieszaj przed grzaniem i w połowie. ':'')+'Naczynie do mikrofal postaw na talerzu. Zamknij drzwi.','Wstawione',{notice:'Bez metalu, folii i szczelnej pokrywki.'});
-  step(mw?'Dotknij czterech ukośnych fal':'Dotknij śnieżynki',m,mw?'Znajdź oba przyciski przed dotknięciem. Po 10 sekundach piec zatwierdzi moc.':'Lewy dolny róg pieca. Śnieżynka jest nad kroplą.',mw?'Oba przyciski dotknięte':'Dalej',{follow:mw?'set':'',...(mw?{other:'Nie widzę mocy',link:'wrong'}:{})});
-  if(!mw)step('Wybierz '+T,'pm','Plusem lub minusem wybierz '+T+'.','Widzę '+T,{screen:T,other:'Nie widzę',link:'wrong'});
-  if(mw||byWeight){
-   if(byWeight)step('Dotknij strzałek','set','To jeden przycisk między zegarem a trójkątem.','Dalej');
-   step(byWeight?'Ustaw wagę w gramach':'Ustaw '+T,'pm',byWeight?'Ustaw wagę jedzenia bez naczynia. '+(c.t===1?'Od 200 g do 1 kg.':'Od 100 do 500 g.'):'Naciskaj minus lub plus, aż pojawi się '+T+'.',byWeight?'Waga się zgadza':'Jest '+T,{screen:byWeight?'g':T,other:byWeight?'Nie znam wagi':'Coś nie pasuje',link:byWeight?'info:weight':'wrong'});
-  }
-  if(!byWeight){
-   step('Dotknij zegara','time',right+' Tuż obok wyświetlacza.','Dalej');
-   step('Ustaw '+D,'pm','Minuty po lewej, sekundy po prawej. Zmień plusem lub minusem.','Jest '+D,{screen:D,other:'Nie ma takiego czasu',link:'wrong'});
-  }
-  step('Sprawdź przed startem',m,byWeight?'Czy widzisz '+T+' i dobrą wagę?':'Czy ustawiono '+T+' i '+D+'?','Tak, potrawa w środku',{notice:'Bez metalu. Nigdy na pusto.',other:'Nie zgadza się',link:'wrong',check:true,displayOnly:true});
-  step('Dotknij trójkąta','start',right+' Zostań przy piecu.'+(soup?' W połowie otwórz drzwi. Zamieszaj, wyjmij łyżkę i zamknij drzwi.':''),'Grzanie ustało',soup?{other:'Czas stoi',link:'resume'}:{});
-  step(mw?'Sprawdź temperaturę':'Sprawdź rozmrożenie','mit',mw?
-    (soup?'Odczekaj chwilę. Ostrożnie zamieszaj przed wyjęciem. Uwaga na parę. Zmierz temperaturę.':f.safety?'Odczekaj chwilę. Wyjmij w rękawicach. Zmierz temperaturę w kilku miejscach.':'Odczekaj chwilę. Płyny ostrożnie zamieszaj. Wyjmij w rękawicach.'):
-    'Ostrożnie wyjmij. Rozdziel kawałki. Surowe mięso lub rybę od razu ugotuj albo upiecz.',f.safety?'Jest co najmniej '+f.safety+'°C':mw?'Podgrzane':'Rozmrożone',{value:inside(f),other:mw?'Podgrzej dłużej':'Rozmrażaj dłużej',link:'extend',end:true});
+  steps.push(lineStep('def','Śnieżynka • '+T,'Wybierz plusem lub minusem.',[press('def','Dotknij śnieżynki.'),choose(T)]));
  }
- return a;
+ if(byWeight)steps.push(weighStep(c.t===1?'Od 200 g do 1 kg.':'Od 100 do 500 g.'));
+ else steps.push(enterTime(D,D));
+ steps.push(lineStep('start','Dotknij trójkąta',byWeight?'Tylko gdy waga się zgadza.':'Zostań przy piecu.',[startKey()]));
+ if(liquid)steps.push(stirStep());
+ const safety=f.safety?'Zmierz w kilku miejscach. Minimum 74°C.':'';
+ const finish=!mw?(c.id==='defbread'?'Sprawdź, czy pieczywo odmarzło.':'Surowe mięso lub rybę od razu ugotuj albo upiecz.'):
+  liquid?liquidAfter:c.id==='micro'?'Płyny ostrożnie zamieszaj po chwili, przed wyjęciem.':'Odczekaj chwilę i sprawdź całą porcję.';
+ const before=byWeight?'Zważ jedzenie bez naczynia. Wstaw do pieca i zamknij drzwi.':
+  (liquid?'Zamieszaj. ':c.id==='micro'?'Płyny zamieszaj przed grzaniem i w połowie. ':c.id==='defbread'?'Zdejmij woreczek i klipsy. ':'')+'Wstaw jedzenie. Zamknij drzwi.';
+ return {mode:mw?'Mikrofale':'Rozmrażanie',symbol:mw?'micro':'def',setting:T+' · '+(byWeight?D:shortTime(c.m)),detail:byWeight?'':f.detail,steps,before,
+  caution:'Naczynie do mikrofal. Bez metalu i szczelnej pokrywki.',finish,safety,resume:liquid||c.id==='micro',
+  more:[!liquid&&c.id!=='defbread'&&!c.tuned?f.note:'',mw?'Czas na piecu to minuty i sekundy.':'Rozdziel rozmrożone kawałki.','Użyj rękawic. Uważaj na gorącą parę.'].filter(Boolean)};
 }
+function weighStep(range=''){
+ return lineStep('set','Strzałki • waga','Plusem lub minusem ustaw gramy.',[
+  press('set','Dotknij strzałek.'),press('pm','Plusem lub minusem ustaw wagę bez naczynia. '+range+' Jeśli jej nie ma, nie włączaj pieca.','g')]);
+}
+function stirStep(){return lineStep('dish','W połowie zamieszaj','Wyjmij łyżkę i zamknij drzwi.',[
+ press('dish','W połowie czasu otwórz drzwi. Ostrożnie zamieszaj. Wyjmij łyżkę i zamknij drzwi. '+readout)])}
+function autoSheet(n){
+ const a=programData(n),drink=n===8||n===10;
+ const steps=[
+  lineStep('auto','AUTO • '+a.code,'Wybierz plusem lub minusem.',[press('auto','Dotknij AUTO na piecu.'),choose(a.code)]),
+  weighStep(),lineStep('start','Dotknij trójkąta','Tylko gdy waga się zgadza.',[startKey()])
+ ];
+ if(a.pre)steps.push(lineStep('in','Po sygnale, gdy znak miga','Wstaw danie i zamknij drzwi.',[
+  press('waitHeat','Czekaj na sygnał i miganie znaku. Czas na razie stoi.','hot'),
+  press('in','Po trzech sygnałach otwórz drzwi. '+ovenReady+' '+readout)
+ ]));
+ if(a.flip)steps.push(lineStep('mit',n===3?'Po kolejnym sygnale':'Po sygnale','Obróć '+(n===3?'ziemniaki':'kawałki')+' i zamknij drzwi.',[press('mit','Po sygnale załóż rękawice. Obróć potrawę i zamknij drzwi. Następny etap rusza sam.')]));
+ if(drink)steps.push(stirStep());
+ const finish=(drink?liquidAfter:n<=3?'Sprawdź widelcem, czy warzywa są miękkie.':n===4?'Zmierz temperaturę w środku kawałków.':n>=11?'Sprawdź dopieczenie według opakowania.':n===9?'Zmierz temperaturę w kilku miejscach.':'Sprawdź dopieczenie w środku.');
+ const safety=({4:'Kurczak co najmniej 74°C. Ryba co najmniej 63°C.',7:'Masa jajeczna co najmniej 71°C.',8:'Zupa co najmniej 74°C w całej porcji.',9:'Co najmniej 74°C.',10:'Co najmniej 74°C w całej porcji.',13:'W środku co najmniej 74°C.'})[n]||'';
+ const special=n===3?'Nakłuj skórkę. ':n===4?'Tylko kawałki. ':n===5?'Do pierniczków użyj termoobiegu. ':n>=11?'Sprawdź, czy opakowanie dopuszcza ten tryb. ':drink?'Zamieszaj. ':'';
+ return {mode:'Program AUTO',symbol:'auto',setting:a.code,detail:'Zważ jedzenie bez naczynia.',steps,safety,finish,resume:a.pre||drink,
+  before:special+(a.pre?'Zostaw sam talerz na rolkach. Zamknij drzwi.':'Wstaw jedzenie. Zamknij drzwi.'),
+  caution:(a.micro?'Naczynie do mikrofal. Bez szczelnej pokrywki.':'Naczynie do piekarnika i mikrofal.')+' Bez metalu.',
+  more:['Jeśli nie ma właściwej wagi, przerwij kwadratem.','Użyj rękawic. Nie powtarzaj całego cyklu, żeby dogrzać danie.']};
+}
+function sheet(c){const f=foods[c.id];return bake(c)?bakeSheet(c,f):waveSheet(c,f)}

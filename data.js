@@ -34,8 +34,8 @@ whole|whole|Cały kurczak|1,5 kg, bez nadzienia|180|90|whole2|kurczak w całośc
 wing|wing|Skrzydełka|Z kurczaka, jedna warstwa|180|45|wing:2|skrzydełko kurczak skrzydła|74|Po 45 min sprawdź temperaturę przed dalszym pieczeniem.
 nuggets|nuggets|Nuggetsy|Domowe, małe kawałki w panierce|200|10|nuggets|nuggets kurczak kąski|74|Zwykle 10–15 min.|||W połowie obróć kawałki.
 turkey|breast|Pierś indyka|1 kg w jednym kawałku|170|60|turk:1|indyk indyka filet|74|Bez farszu. Grubość zmienia czas.||50
-loin|loin|Schab • 1 kg|W całości, pod przykryciem|180|60|loin:2|schabowy wieprzowina pieczeń|70|Dodaj pół szklanki soku jabłkowego i przykryj pokrywką do pieczenia.|Gdy osiągnie 70°C, odczekaj 15 min przed krojeniem.|50
-bigloin|loin|Schab • 1,5 kg|W całości, pod przykryciem|180|90|loin:2|schabowy wieprzowina pieczeń|70|Dodaj pół szklanki soku jabłkowego i przykryj pokrywką do pieczenia.|Gdy osiągnie 70°C, odczekaj 15 min przed krojeniem.|75
+loin|loin|Schab • 1 kg|W całości, pod przykryciem|180|60|loin:2|schabowy wieprzowina pieczeń|70|Dodaj pół szklanki soku jabłkowego. Przykryj.|Gdy osiągnie 70°C, odczekaj 15 min przed krojeniem.|50
+bigloin|loin|Schab • 1,5 kg|W całości, pod przykryciem|180|90|loin:2|schabowy wieprzowina pieczeń|70|Dodaj pół szklanki soku jabłkowego. Przykryj.|Gdy osiągnie 70°C, odczekaj 15 min przed krojeniem.|75
 chop|chops|Kotlety schabowe|Po 250 g, z kością, na gorących ziemniakach|180|20|chops:1|schab kotlet wieprzowina plaster plastry|70|Bez panierki. Ziemniaki wcześniej podpieczone.|Po wyjęciu odczekaj 3 min.| |Obróć kotlety po 10 min.
 neck|neck|Karkówka|1 kg w grubych plastrach, z warzywami|180|90|neck|karczek wieprzowina kark|70|Dodaj szklankę wody. Przykryj. Wstaw do zimnego pieca.|Sprawdź też miękkość. Zwykle 90–120 min. Przed krojeniem odczekaj 3 min.||Obróć w trakcie. Pilnuj, by płyn nie wysechł.
 ribs|ribs|Żeberka do zrumienienia|Już uduszone do miękkości|160|15|ribs2:1|żeberko wieprzowina|74|Tylko do zrumienienia. Zwykle 15–20 min.|||Co 5 min posmaruj gorącym sosem.
@@ -44,7 +44,7 @@ ham|loin|Szynka wieprzowa|1,5 kg w całości z cebulą|170|90|hampl:1|pieczeń w
 saus|saus|Kiełbaski|Surowe, wieprzowe|170|20|saus|kiełbasa kiełbaski biała wieprzowina|71|Zwykle 20–25 min.|||Obróć kilka razy w trakcie.
 balls|balls|Pulpety wołowe|Małe, po ok. 30 g, z serem|180|15|meatballs:1|wołowina kulki klopsy klopsiki mielone|71|Zwykle 15–20 min.|Zmierz w mięsie obok sera.
 loafmeat|beef|Pieczeń mielona|500 g wołowiny w keksówce|170|40|loaf:1|mielone wołowina klops rzymska|71|Zwykle 40–45 min.|Odczekaj 5 min przed krojeniem.
-beef|sauce|Gulasz wołowy|850 g mięsa w gorącym sosie|140|150|beef2|wołowina duszona wołowy|74|Wstaw gotujący się gulasz pod przykryciem.|Zwykle potrzeba jeszcze 30–60 min bez pokrywki, do miękkości.
+beef|sauce|Gulasz wołowy|850 g mięsa w gorącym sosie|140|150|beef2|wołowina duszona wołowy|74|Gulasz ma się gotować. Przykryj go.|Zwykle potrzeba jeszcze 30–60 min bez pokrywki, do miękkości.
 `);
 add('cake',`
 cookie|cookie|Pierniczki|Małe ciastka, grubość 3–5 mm|160|10|ginger|pierniki piernik gwiazdki ciasteczka świąteczne||Jedna warstwa z odstępami. Obracanie talerza jest normalne.|Sprawdź, czy ciastka są dopieczone i mają złote brzegi.|8
@@ -122,5 +122,4 @@ item('defveg','def','veg','Warzywa','100 do 500 g','def',2,0,'brokuły');
 item('defbread','def','bread','Pieczywo','Mała porcja, na czas','def',3,30,'bułka bułki chleb','Zdejmij woreczek i klipsy. Zajrzyj po 30 sekundach.');
 item('deftime','def','time','Inna potrawa','Znam czas rozmrażania','def',3,0,'ryba ryby czas');
 for(const id of ['fan','lower','topfan','grill']) item(id,'own',id,modes[id][0],({fan:'Znam stopnie i czas lub zatrzymam ręcznie',lower:'Do mocniejszego pieczenia spodu',topfan:'Do rumienienia z nawiewem',grill:'Opiekanie od góry, poziom 1–3'})[id],id,0,0,'ręcznie samodzielnie własny przepis stopnie czas');
-const related={meat:['defmeat','dinner'],fish:['fingers'],meal:['pizza','lasagne','baguette','fries'],bun:['cinn','toast','froll','defbread'],veg:['gratin','fries'],cake:['flaky'],own:['micro','deftime']};
 const programs=['Świeże warzywa','Ziemniaki obrane i ugotowane','Pieczone ziemniaki','Kawałki kurczaka lub ryby','Ciasto','Szarlotka','Tarta wytrawna (quiche)','Napój lub zupa','Obiad na talerzu','Sos lub gulasz','Mrożona pizza','Mrożone frytki','Mrożona lasagne'];
