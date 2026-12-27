@@ -2,7 +2,7 @@ const sources={
  "breast": "https://www.bbcgoodfood.com/recipes/baked-chicken-lemon",
  "leg": "https://www.bbcgoodfood.com/recipes/baked-chicken-drumsticks",
  "thigh:2": "https://www.bbcgoodfood.com/recipes/spring-roast-chicken",
- "wing:2": "https://www.bbcgoodfood.com/recipes/hot-spicy-wings-maple-chipotle-hot-sauce",
+ "wing:2": "https://www.bbcgoodfood.com/recipes/chicken-wings-cumin-lemon-garlic",
  "whole2": "https://www.bbcgoodfood.com/recipes/468650/roast-chicken-with-whole-garlic-bay-and-white-wine",
  "nuggets": "https://www.bbcgoodfood.com/recipes/chicken-nuggets",
  "loin:2": "https://smaker.pl/przepisy-dania-glowne/przepis-schab-pieczony-z-jablkami%2C2025104%2Csugar-free-kitchen-tv.html",
@@ -58,16 +58,37 @@ const sources={
  "beef2": "https://www.bbcgoodfood.com/recipes/beef-vegetable-casserole",
  "ribs2:1": "https://www.bbcgoodfood.com/recipes/chilli-pork-spare-ribs",
  "turk:1": "https://www.bbcgoodfood.com/howto/guide/how-cook-turkey-breast",
- "deff": "https://ask.fsis.usda.gov/article/How-do-you-thaw-food-safely",
+ "deff": "https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety",
  "pan": "https://www.amica.pl/productpagepdf/product/printaction/product_id/28844/#page=1",
  "am": "https://www.mediaexpert.pl/products/files/18/1899927/instrukcja-obslugi-AMICA-AMMB44E2GCWX-TYPE.pdf",
  "am2": "https://file.amica.pl/b/3/6/5/b365ee7b7a806229260863f58e2ac11773553c58_SER_0063004_ART.pdf",
  "safe": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures",
- "gis": "https://www.gov.pl/web/psse-kamien-pomorski/sezon-grillowy---zasady-bezpiecznego-przygotowywania-potraw",
- "warm": "https://ask.fsis.usda.gov/article/How-do-I-reheat-leftovers-safely/",
+ "gis": "https://www.gov.pl/web/gis/piekne-swieta-to-zdrowe-swieta",
+ "warm": "https://www.foodsafety.gov/blog/10-smart-tips-keep-your-restaurant-leftovers-safe",
  "bird": "https://ask.fsis.usda.gov/article/What-are-cooking-times-for-chicken",
  "carp": "https://www.doradcasmaku.pl/przepis-karp-pieczony-83144",
  "hampl:1": "https://www.mojegotowanie.pl/przepis/szynka-pieczona-obiadowa",
  "golas": "https://www.przyslijprzepis.pl/przepis/golabki-z-miesem-mielonym-ryzem-i-soczewica-czerwona-1",
  "porkPL:1": "https://dziendobry.tvn.pl/przepisy-kulinarne/burger-sniadaniowy-poledwiczka-wieprzowa-i-mus-czekoladowy-przepisy-st8247577"
 };
+sources.conversion='https://support.electrolux.pl/support-articles/article/czy-warto-ustawic-nizsza-temperature-piekarnika-electrolux-podczas-termoobiegu?locale=pl-PL';
+sources.checks='https://www.gov.uk/food-hygiene-businesses/cooking';
+sources.product='https://www.amica.pl/piekarnik-kompaktowy-z-funkcja-mikrofali-ammb44e2gcw-x-type';
+
+Object.assign(sources,{
+ minced:'https://www.cda.pl/video/1904719776/vfilm',
+ yeast:'https://madebymycha.pl/ciasto-drozdzowe-maslane-z-kruszonka',
+ carrotcake:'https://www.bbcgoodfood.com/recipes/ultimate-makeover-carrot-cake',
+ jacket:'https://www.bbcgoodfood.com/us/recipes/jacket-potato-board',
+ garlic:'https://dziecijedza.com/bagietka-czosnkowa-z-ziolowym-maslem/',
+ openroll:'https://www.welco.pl/przepis/zapiekanki-z-pieczarkami/',
+ quarter:'https://www.bbcgoodfood.com/recipes/maple-roast-chicken-potatoes-thyme',
+ whiteRoll:'https://www.bbcgoodfood.com/recipes/easy-bread-rolls',
+ turnover:'https://www.bbcgoodfood.com/recipes/apple-turnovers',
+ sprouts:'https://www.bbcgoodfood.com/premium/festive-smashed-sprouts',
+ cabbage:'https://feminin.pl/jak-podgrzac-golabki-najlepsze-metody-by-nie-stracily-smaku/',
+ rice:'https://www.gov.uk/government/publications/home-food-fact-checker/home-food-fact-checker',
+ slices:'https://www.gov.uk/government/publications/home-food-fact-checker/home-food-fact-checker',
+ pierogi:'https://wedliny-ekologiczne.pl/pl/p/Pierogi-ruskie-ekologiczne-EKO-400-g-/443',
+ crepe:'https://garlicdelight.com/freeze-reheat-crepes/'
+});

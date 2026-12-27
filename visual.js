@@ -38,13 +38,16 @@ cross:'<path d="M8 8l24 24M8 32 32 8"/>'
 };
 symbols.combo='<path d="M18 3v6M6 8l4.3 4.3M2 20h6M6 32l4.3-4.3M18 31v6"/><g transform="translate(12 5) scale(.74)">'+symbols.micro+'</g>';
 symbols.mwDisplay='<rect x="1.5" y="4" width="37" height="32"/><g transform="translate(6 6) scale(.7)">'+symbols.wave+'</g>';
+// Display indicators are separate from the touch keys.
+symbols.comboStart='<g transform="translate(-19 2) scale(.9)">'+symbols.mwDisplay+'</g><g transform="translate(24 2) scale(.9)">'+symbols.sun+'</g>';
+symbols.heatDisplay='<path d="M3 19A17 17 0 0 1 36 15m-4-3 4 3 2-5M37 21A17 17 0 0 1 4 25m-2 5 2-5 5 3M14 13c4 6-4 8 0 14M20 13c4 6-4 8 0 14M26 13c4 6-4 8 0 14"/>';
 const rotor=[0,120,240].map(a=>'<path transform="rotate('+a+' 20 20)" fill="currentColor" stroke="none" d="M19 21C10 15 18 7 24 12C26 14 22 15 21 21Z"/>').join('');
 symbols.fan='<rect x="1.5" y="4" width="37" height="32"/><circle cx="20" cy="20" r="12"/>'+rotor;
 symbols.lower='<rect x="1.5" y="3" width="37" height="34"/><path d="M7 32h26"/><g transform="translate(2 0) scale(.9)"><circle cx="20" cy="20" r="12"/>'+rotor+'</g>';
 symbols.topfan=symbols.grill+'<g transform="translate(0 3)">'+rotor+'</g>';
 function ic(k,n=29,solid=false){return '<svg aria-hidden="true" class="ico ico-'+k+'" width="'+n+'" height="'+n+'" viewBox="0 0 40 40" fill="'+(solid?'currentColor':'none')+'" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+(symbols[k]||symbols.info)+'</svg>'}
 const keys=['micro','sun','combo','def','auto','hot','time','set','start','minus','plus','stop'];
-const keynames=['Mikrofale','Pieczenie','Tryb łączony','Rozmrażanie','AUTO','Nagrzewanie','Zegar','Wybór ustawienia','Start','Minus','Plus','Stop i blokada'];
+const keynames=['Mikrofalówka','Pieczenie','Pieczenie z mikrofalami','Rozmrażanie','AUTO','Nagrzewanie','Zegar','Wybór ustawienia','Start','Minus','Plus','Stop i blokada'];
 const pad=x=>String(x).padStart(2,'0');
 let panelNumber=0;
 function panel(k,show=''){
@@ -62,12 +65,14 @@ symbols.snow='<path d="M20 3v34M6 12l28 16M6 28l28-16M15 6l5 4 5-4m-10 28 5-4 5 
 const pics={};
 for(const [file,ids] of Object.entries({
  start:'babka soup bread book',
+ domowe:'whiteRoll quarter turnover rice sprouts iceBag slices nutCake meatLoaf',
+ everyday:'pierogi fusilli bigos crepe patties yeast garlic openroll carrotcake',
  foods:'cookie ginger pie cheese muffin sponge potato pizza apple fries lasagne toast meal sauce veg rolls',
  roast:'whole loin salmon veggies breast leg wing thigh ribs chops balls saus beef neck trout fingers',
  polish:'boiled jacket quiche nuggets cod carp golabki tenderloin beet tomato aub gratin baguette waf cherry tart',
  garden:'carrot broccoli cauli pumpkin zucchini pepper mush asparagus biscuit brownie bun meringue twists lemon banana loaf'
 })){
- const n=file==='start'?2:4;
+ const n=file==='start'?2:['everyday','domowe'].includes(file)?3:4;
  ids.split(' ').forEach((k,i)=>pics[k]='background-image:url('+file+'.webp);background-size:'+n*100+'%;background-position:'+i%n*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%');
 }
 function photo(k){return pics[k]?'<span aria-hidden="true" class="food" style="'+pics[k]+'"></span>':ic(k,42)}
@@ -76,3 +81,54 @@ symbols.down='<path d="m8 14 12 12 12-12" stroke-width="3.5"/>';
 symbols.pause='<path d="M13 8v24m14-24v24" stroke-width="6"/>';
 symbols.bell='<path d="M6 28h28q-4-4-4-12a10 10 0 0 0-20 0q0 8-4 12M16 33q4 5 8 0M18 5V3h4v2"/>';
 symbols.star='<path d="M20 3l5.2 11 12 1.4-8.8 8.5 2.4 12L20 30l-10.8 5.9 2.4-12-8.8-8.5L14.8 14Z"/>';
+symbols.static='<rect x="2" y="4" width="36" height="32" rx="3"/><path d="M8 11h24M8 29h24" stroke-width="3.5"/>';
+symbols.brand='<rect x="1" y="1" width="38" height="38" rx="10" fill="#005649" stroke="none"/><g stroke="white" stroke-width="2.3"><rect x="8" y="7" width="24" height="26" rx="4"/><path d="M8 16h24m-18-4h1m5 0h1m5 0h1M13 21h14"/></g><path d="M13 29q0-5 7-5t7 5" stroke="none" fill="#ffc85b"/>';
+symbols.pm='<path d="M2 20h12M23 20h15M30.5 12.5v15" stroke-width="3.6"/>';
+symbols.list='<path d="M14 10h22M14 20h22M14 30h22M4 10h1M4 20h1M4 30h1" stroke-width="3.5"/>';
+symbols.flag='<path d="M8 36V5c8-6 15 7 25 0v18c-10 7-17-6-25 0"/>';
+symbols.scale='<path d="M7 35h26l-3-21H10z"/><circle cx="20" cy="8" r="6"/><path d="M13 28h14m-7 0 4-7"/>';
+symbols.bowl='<path d="M2 15h36Q34 34 20 34T2 15Zm10 19h16"/>';
+symbols.pause='<rect x="10" y="8" width="20" height="24" rx="3" fill="currentColor"/>';
+// Fixed geometry mirrors the two six-button panels of the AMMB44E2GCW.
+function movingPanel(x) {
+ const lit=x.choice?['minus','plus']:[x.key,x.follow].filter(Boolean);
+ const goal=x.display||'';
+ const label=lit.map(k=>keynames[keys.indexOf(k)]).join(x.follow?', potem ':' lub ');
+ const dial=symbols[goal]?'<g transform="translate(185 32) scale(1.25)">'+symbols[goal]+'</g>':
+   '<text x="210" y="66" text-anchor="middle" fill="#ffae95" stroke="none" font-family="Dom, sans-serif" font-weight="bold" font-size="'+(goal.length>=6?24:29)+'">'+esc(goal)+'</text>';
+ let arrows='';
+ const buttons=keys.map((k,i)=>{
+  const left=i<6,top=i%6<3,px=(left?27:303)+45*(i%3),py=top?30:82,hit=lit.includes(k);
+  const phase=x.follow?(k===x.key?' phase1':' phase2'):x.choice?' choiceKey':'';
+  if(hit){
+   arrows+='<g transform="translate('+px+' '+(top?4:109)+') scale(1 '+(top?1:-1)+')"><g class="point'+phase+'"><path d="M-5-27H5V-15H12L0-2-12-15H-5Z" fill="#a43d00" stroke="#fff" stroke-width="1.5"/></g></g>';
+  }
+  return '<g transform="translate('+px+' '+py+')" color="'+(hit?'#1a201e':'#41524e')+'">'+
+   (hit?'<g data-lit="'+k+'" class="glow'+phase+'"><circle r="20" fill="#ffce46" stroke="#9e3900" stroke-width="3"/></g>':'')+
+   '<g transform="scale('+(hit?.83:.70)+') translate(-20 -20)" stroke="currentColor">'+symbols[k]+'</g></g>';
+ }).join('');
+ return '<svg class="oven-panel" role="img" aria-label="'+esc('Na piecu. '+label)+'" viewBox="-2 -32 424 176" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.65" fill="none">'+
+ '<rect x="1" y="3" width="418" height="109" rx="10" fill="#25342f"/><rect x="1" y="1" width="418" height="106" rx="10" fill="#fff" stroke="#97a6a2" stroke-width="1.7"/>'+
+ '<path d="M9 55h126m150 0h126" stroke="#9eaaa9" stroke-width="1.3"/><rect x="145" y="19" width="130" height="72" rx="4" fill="#1e2224"/><g color="#ffad91" stroke="#ffad91">'+dial+'</g>'+buttons+arrows+'</svg>';
+}
+function closeUp(x){
+ const key=(k,phase='')=>'<span class="bigKey'+phase+'">'+ic(k,68)+'</span>';
+ if(x.follow)return key(x.key,' phase1')+ic('arrow',45)+key(x.follow,' phase2');
+ if(x.goal)return '<span class="displayIcon">'+ic(x.display,86)+'</span>';
+ return key(x.key);
+}
+function actionArt(x,pic){
+ const tag=(cls,body)=>'<div aria-hidden="true" class="scene '+cls+'">'+body+'</div>';
+ if(['heat','insert'].includes(x.art))return tag(x.art==='insert'?'insert':'heat',oven(x.art!=='heat')+(x.art==='insert'?ic('mit',54):ic('bell',52)));
+ if(x.art==='wait')return tag('waiting','<svg viewBox="0 0 120 120" stroke="currentColor" fill="none" stroke-width="6" stroke-linecap="round"><circle cx="60" cy="60" r="52" fill="white"/><path d="M60 60L39 49"/><path class="hand" stroke="#a43d00" d="M60 60V23"/><circle cx="60" cy="60" r="4" fill="currentColor"/></svg>');
+ if(x.art==='empty')return tag('empty',oven(false));
+ if(x.art==='out')return tag('out',oven(true)+ic('mit',54));
+ if(['dish','package','pour'].includes(x.art))return tag('prep',ic(x.art==='package'?'box':x.art,116));
+ if(x.art==='rest')return tag('prep',ic('time',104));
+ if(x.art==='done')return tag('finalDish',pic==='book'||!pics[pic]?ic('dish',118):photo(pic));
+ if(x.art==='mix')return tag('stir','<svg viewBox="0 0 180 140" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><ellipse cx="90" cy="76" rx="70" ry="15" fill="#ffc85b"/><g class="stirrer"><path d="M92 79L146 13" stroke-width="10"/><ellipse cx="88" cy="80" rx="15" ry="11" fill="#fff"/></g><path d="M20 76Q90 93 160 76Q150 134 90 134T20 76" fill="#96dbca"/></svg>');
+ return tag('finalDish',photo(pic)+(x.art==='turn'?ic('mit',56):ic('check',48)));
+}
+symbols.erase='<path d="M2 20 13 7h24v26H13Z" stroke-width="3"/><path d="m18 14 12 12m0-12L18 26" stroke-width="3"/>';
+symbols.box='<path d="m3 11 17-8 17 8v19l-17 8-17-8ZM3 11l17 8 17-8M20 19v19M12 7l16 8v8"/>';
+symbols.pour='<path d="m20 5 5 6-2 2 6 7 9-8L28 1Zm0 0-5 5M3 25h34l-4 11H7Z"/><path fill="#55a5db" d="M14 13Q7 22 14 22T14 13Z"/>';
